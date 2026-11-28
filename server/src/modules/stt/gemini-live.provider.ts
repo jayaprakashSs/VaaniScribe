@@ -3,19 +3,19 @@ import { logger } from '../../lib/logger.js';
 import { detectLanguagesFromText } from '../../lib/text-metrics.js';
 import type { ISttSession, SttServerEvent, SttSessionConfig } from './stt.types.js';
 
-function mapLanguageCodes(hint: SttSessionConfig['languageHint']): string[] | undefined {
+function buildLanguageInstruction(hint: SttSessionConfig['languageHint']): string {
   switch (hint) {
     case 'hi-IN':
-      return ['hi-IN'];
+      return 'The user is speaking primarily in Hindi (hi-IN).';
     case 'en-IN':
-      return ['en-IN'];
+      return 'The user is speaking primarily in Indian English (en-IN).';
     case 'en-US':
-      return ['en-US'];
+      return 'The user is speaking primarily in US English (en-US).';
     case 'multilingual':
-      return ['hi-IN', 'en-IN'];
+      return 'The user is speaking in a multilingual mix of Hindi and English (Hinglish, hi-IN and en-IN).';
     case 'auto':
     default:
-      return undefined;
+      return 'Auto-detect the spoken language (Hindi, English, or mixed Hinglish).';
   }
 }
 
@@ -48,15 +48,14 @@ export class GeminiLiveSttSession implements ISttSession {
   private async connect(apiKey: string): Promise<void> {
     try {
       const ai = new GoogleGenAI({ apiKey });
-      const languageCodes = mapLanguageCodes(this.config.languageHint);
+      const langNote = buildLanguageInstruction(this.config.languageHint);
 
       const session = await ai.live.connect({
         model: this.model,
         config: {
           responseModalities: [Modality.AUDIO],
-          inputAudioTranscription: languageCodes ? { languageCodes } : {},
-          systemInstruction:
-            'You are a silent real-time multilingual transcription listener. Do not speak unless directly addressed; listen silently so input audio transcription captures Hindi, English, and Hinglish speech accurately.',
+          inputAudioTranscription: {},
+          systemInstruction: `You are a silent real-time multilingual transcription listener. Never reply with spoken audio unless directly addressed; listen silently so input audio transcription accurately captures the user. ${langNote}`,
         },
         callbacks: {
           onopen: () => {

@@ -221,21 +221,34 @@ export function useLiveTranscription() {
       setStatusMessage('Requesting microphone & connecting to server...');
 
       try {
-        const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
-        const wsUrl = `${protocol}//${window.location.host}/ws/transcribe`;
-        const ws = new WebSocket(wsUrl);
-        wsRef.current = ws;
+        const queuedChunks: string[] = [];
+        let activeWs: WebSocket | null = null;
 
+        // Capture mic BEFORE opening WebSocket so permission delays never cause missed ws.onopen events
         const capture = await startMicrophonePcmCapture((base64Pcm) => {
-          if (ws.readyState === WebSocket.OPEN) {
-            ws.send(JSON.stringify({ type: 'audio', data: base64Pcm, sampleRate: 16000 }));
+          if (activeWs && activeWs.readyState === WebSocket.OPEN) {
+            activeWs.send(JSON.stringify({ type: 'audio', data: base64Pcm, sampleRate: 16000 }));
+          } else if (queuedChunks.length < 20) {
+            queuedChunks.push(base64Pcm);
           }
         });
         captureRef.current = capture;
         startTimers();
 
+        const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+        const wsUrl = `${protocol}//${window.location.host}/ws/transcribe`;
+        const ws = new WebSocket(wsUrl);
+        activeWs = ws;
+        wsRef.current = ws;
+
         ws.onopen = () => {
           ws.send(JSON.stringify({ type: 'start', languageHint, provider: 'auto' }));
+          while (queuedChunks.length > 0 && ws.readyState === WebSocket.OPEN) {
+            const chunk = queuedChunks.shift();
+            if (chunk) {
+              ws.send(JSON.stringify({ type: 'audio', data: chunk, sampleRate: 16000 }));
+            }
+          }
         };
 
         ws.onmessage = (event) => {
@@ -256,7 +269,7 @@ export function useLiveTranscription() {
               setStatusMessage('Stream error');
               void cleanupResources();
             } else if (msg.state === 'closed') {
-              setLiveState('idle');
+              setLiveState((current) => (current === 'error' ? 'error' : 'idle'));
               setStatusMessage('Session finished');
             }
             return;

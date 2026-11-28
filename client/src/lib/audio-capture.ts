@@ -70,6 +70,9 @@ export async function startMicrophonePcmCapture(
 
   const AudioCtx = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
   const audioContext = new AudioCtx();
+  if (audioContext.state === 'suspended') {
+    await audioContext.resume();
+  }
   const source = audioContext.createMediaStreamSource(stream);
   const analyser = audioContext.createAnalyser();
   analyser.fftSize = 64;
