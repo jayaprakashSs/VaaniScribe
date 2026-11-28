@@ -80,8 +80,19 @@ export interface UpdateTranscriptionPayload {
 export const transcriptionKeys = {
   all: ['transcriptions'] as const,
   list: (params: ListTranscriptionsParams) => [...transcriptionKeys.all, 'list', params] as const,
+  stats: () => [...transcriptionKeys.all, 'stats'] as const,
   health: ['health', 'ready'] as const,
 };
+
+export function useTranscriptionStatsQuery() {
+  return useQuery({
+    queryKey: transcriptionKeys.stats(),
+    queryFn: async () => {
+      const { data } = await apiRequest<TranscriptionStats>('/api/v1/transcriptions/stats');
+      return data;
+    },
+  });
+}
 
 export function useHealthReadyQuery() {
   return useQuery({
