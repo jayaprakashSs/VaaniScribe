@@ -21,7 +21,7 @@ export function ManualEntryModal({
   const [touchedContent, setTouchedContent] = useState(false);
 
   const contentError =
-    touchedContent && !content.trim() ? 'Enter transcript text to save.' : null;
+    touchedContent && !content.trim() ? 'Please enter some text before saving.' : null;
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
@@ -37,14 +37,14 @@ export function ManualEntryModal({
         durationSeconds: 0,
         notes: notes.trim() || null,
       });
-      pushToast('Created new transcription record', 'success');
+      pushToast('Note saved', 'success');
       setTitle('');
       setContent('');
       setNotes('');
       setTouchedContent(false);
       onClose();
     } catch (err) {
-      pushToast(err instanceof Error ? err.message : 'Could not create record', 'error');
+      pushToast(err instanceof Error ? err.message : 'Could not save note', 'error');
     }
   };
 
@@ -52,7 +52,7 @@ export function ManualEntryModal({
     <Dialog
       open={open}
       onClose={onClose}
-      title="Create Transcription Record"
+      title="Add Note"
       footer={
         <>
           <Button variant="secondary" onClick={onClose}>
@@ -64,7 +64,7 @@ export function ManualEntryModal({
             form="manual-transcription-form"
             disabled={createMutation.isPending}
           >
-            {createMutation.isPending ? 'Creating...' : 'Save Record'}
+            {createMutation.isPending ? 'Saving...' : 'Save Note'}
           </Button>
         </>
       }
@@ -83,14 +83,14 @@ export function ManualEntryModal({
             className="input"
             value={title}
             onChange={(e) => setTitle(e.target.value)}
-            placeholder="e.g., Client Follow-up Call"
+            placeholder="e.g., Morning Call"
             maxLength={200}
           />
         </div>
 
         <div className="field">
           <label htmlFor="manual-language" className="field-label">
-            Primary Language
+            Language
           </label>
           <select
             id="manual-language"
@@ -98,7 +98,7 @@ export function ManualEntryModal({
             value={primaryLanguage}
             onChange={(e) => setPrimaryLanguage(e.target.value)}
           >
-            <option value="multilingual">Multilingual (Hindi + English)</option>
+            <option value="multilingual">Hindi + English</option>
             <option value="hi-IN">Hindi</option>
             <option value="en-IN">English (India)</option>
             <option value="en-US">English (US)</option>
@@ -107,7 +107,7 @@ export function ManualEntryModal({
 
         <div className="field">
           <label htmlFor="manual-content" className="field-label">
-            Transcript Text
+            Text
           </label>
           <textarea
             id="manual-content"
@@ -115,21 +115,21 @@ export function ManualEntryModal({
             value={content}
             onBlur={() => setTouchedContent(true)}
             onChange={(e) => setContent(e.target.value)}
-            placeholder="Paste or type multilingual Hindi + English text..."
+            placeholder="Type or paste Hindi and English text here..."
           />
           {contentError ? <span className="field-error">{contentError}</span> : null}
         </div>
 
         <div className="field">
           <label htmlFor="manual-notes" className="field-label">
-            Notes <span className="field-hint">(optional)</span>
+            Extra Notes <span className="field-hint">(optional)</span>
           </label>
           <input
             id="manual-notes"
             className="input"
             value={notes}
             onChange={(e) => setNotes(e.target.value)}
-            placeholder="Context, speaker names, or action items"
+            placeholder="Optional reminder or context"
           />
         </div>
       </form>

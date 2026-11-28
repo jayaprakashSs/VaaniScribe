@@ -21,6 +21,7 @@ function DashboardContent() {
 
   const health = healthQuery.data;
   const serverSttAvailable = health ? health.sttProvider !== 'none' : true;
+  const isReady = health?.database === 'connected';
 
   return (
     <div className="app-shell">
@@ -32,29 +33,16 @@ function DashboardContent() {
             </div>
             <div>
               <h1 className="brand-title">VaaniScribe</h1>
-              <p className="brand-subtitle">
-                Real-Time Multilingual Speech-to-Text · Hindi &amp; English
-              </p>
+              <p className="brand-subtitle">Live Hindi &amp; English Voice Notes</p>
             </div>
           </div>
 
           <div className="header-actions">
             {health ? (
-              <>
-                <Badge tone={health.database === 'connected' ? 'success' : 'danger'}>
-                  {health.databaseMode === 'postgresql' ? 'PostgreSQL' : 'In-Memory Preview'}
-                </Badge>
-                <Badge tone={health.sttProvider !== 'none' ? 'brand' : 'warning'}>
-                  {health.sttProvider === 'gemini'
-                    ? 'Gemini 3.1 Live'
-                    : health.sttProvider === 'whisper'
-                      ? 'Whisper Self-Hosted'
-                      : 'Browser Speech Mode'}
-                </Badge>
-              </>
-            ) : (
-              <Badge tone="neutral">Checking Backend...</Badge>
-            )}
+              <Badge tone={isReady ? 'success' : 'warning'}>
+                {isReady ? 'Ready' : 'Connecting'}
+              </Badge>
+            ) : null}
 
             <Button
               variant="secondary"
@@ -74,10 +62,7 @@ function DashboardContent() {
       </header>
 
       <main className="app-main">
-        <LiveStudio
-          serverSttAvailable={serverSttAvailable}
-          configuredProviderName={health?.sttProvider ?? 'gemini'}
-        />
+        <LiveStudio serverSttAvailable={serverSttAvailable} />
         <HistoryTable serverTtsAvailable={Boolean(health?.ttsServerConfigured)} />
       </main>
     </div>

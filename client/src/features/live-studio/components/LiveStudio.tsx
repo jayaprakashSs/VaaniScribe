@@ -14,10 +14,8 @@ import { ManualEntryModal } from './ManualEntryModal';
 
 export function LiveStudio({
   serverSttAvailable,
-  configuredProviderName,
 }: {
   serverSttAvailable: boolean;
-  configuredProviderName: string;
 }) {
   const { pushToast } = useToast();
   const createMutation = useCreateTranscriptionMutation();
@@ -31,7 +29,6 @@ export function LiveStudio({
 
   const {
     liveState,
-    statusMessage,
     activeProvider,
     segments,
     interimText,
@@ -68,62 +65,45 @@ export function LiveStudio({
         durationSeconds: elapsedSeconds,
         segments,
       });
-      pushToast('Transcription saved to PostgreSQL history', 'success');
+      pushToast('Note saved', 'success');
       setTitleInput('');
       clear();
     } catch (err) {
-      pushToast(err instanceof Error ? err.message : 'Failed to save transcription', 'error');
+      pushToast(err instanceof Error ? err.message : 'Could not save note', 'error');
     }
   };
 
   const handleCopy = async () => {
     if (!fullText) return;
     await navigator.clipboard.writeText(fullText);
-    pushToast('Copied transcript to clipboard', 'info');
+    pushToast('Copied to clipboard', 'info');
   };
-
-  const providerLabel =
-    engine === 'browser'
-      ? 'Browser Speech API'
-      : configuredProviderName === 'whisper'
-        ? 'Self-Hosted Whisper'
-        : 'Gemini 3.1 Flash Live';
 
   return (
     <section className="surface-card" aria-labelledby="live-studio-heading">
       <div className="card-header">
         <div className="card-title-group">
           <h2 id="live-studio-heading" className="card-title">
-            Live Multilingual Speech Studio
+            Voice to Text
           </h2>
           <p className="card-subtitle">
-            Speak naturally in Hindi, English, or code-switched Hinglish for real-time transcription.
+            Press Start Speaking and talk in Hindi, English, or a mix of both.
           </p>
         </div>
 
         <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-          <Badge tone={liveState === 'listening' ? 'danger' : liveState === 'error' ? 'warning' : 'brand'}>
-            <span
-              className={`live-dot ${
-                liveState === 'listening' ? 'recording' : liveState === 'idle' ? 'ready' : ''
-              }`}
-            />
-            {liveState === 'listening'
-              ? 'Recording'
-              : liveState === 'connecting'
-                ? 'Connecting'
-                : liveState === 'error'
-                  ? 'Attention'
-                  : 'Standby'}
-          </Badge>
-          <Badge tone="neutral">{providerLabel}</Badge>
-          <Button
-            variant="secondary"
-            size="sm"
-            onClick={() => setManualModalOpen(true)}
-          >
+          {liveState === 'listening' ? (
+            <Badge tone="danger">
+              <span className="live-dot recording" />
+              Listening
+            </Badge>
+          ) : liveState === 'connecting' ? (
+            <Badge tone="brand">Starting mic...</Badge>
+          ) : null}
+
+          <Button variant="secondary" size="sm" onClick={() => setManualModalOpen(true)}>
             <FilePlus2 size={14} strokeWidth={1.75} />
-            New Note
+            Type Note
           </Button>
         </div>
       </div>
@@ -138,12 +118,12 @@ export function LiveStudio({
               {isListening ? (
                 <>
                   <Square size={15} strokeWidth={1.75} />
-                  Stop Listening
+                  Stop
                 </>
               ) : (
                 <>
                   <Mic size={15} strokeWidth={1.75} />
-                  Start Listening
+                  Start Speaking
                 </>
               )}
             </Button>
@@ -154,42 +134,37 @@ export function LiveStudio({
                 {formatDuration(elapsedSeconds)}
               </span>
             </div>
-
-            <span style={{ fontSize: 13, color: 'var(--text-secondary)' }}>{statusMessage}</span>
           </div>
 
           <div className="studio-right">
-            <div style={{ minWidth: 195 }}>
-              <label htmlFor="language-mode" className="field-label" style={{ display: 'none' }}>
-                Language Mode
-              </label>
+            <div style={{ minWidth: 170 }}>
               <select
                 id="language-mode"
                 className="select"
                 value={languageHint}
                 disabled={isListening}
                 onChange={(e) => setLanguageHint(e.target.value as LanguageHint)}
-                aria-label="Spoken language mode"
+                aria-label="Spoken language"
               >
-                <option value="multilingual">Multilingual (Hindi + English)</option>
-                <option value="hi-IN">Hindi (हिन्दी)</option>
+                <option value="multilingual">Hindi + English</option>
+                <option value="hi-IN">Hindi</option>
                 <option value="en-IN">English (India)</option>
                 <option value="en-US">English (US)</option>
                 <option value="auto">Auto-Detect</option>
               </select>
             </div>
 
-            <div style={{ minWidth: 185 }}>
+            <div style={{ minWidth: 165 }}>
               <select
                 id="stt-engine"
                 className="select"
                 value={engine}
                 disabled={isListening}
                 onChange={(e) => setEngine(e.target.value as EnginePreference)}
-                aria-label="Transcription engine"
+                aria-label="Voice mode"
               >
-                <option value="server">Server Live Stream (Gemini / Whisper)</option>
-                <option value="browser">Browser Speech Fallback</option>
+                <option value="server">Cloud AI Voice</option>
+                <option value="browser">Browser Voice</option>
               </select>
             </div>
           </div>
@@ -207,18 +182,17 @@ export function LiveStudio({
                   void start(languageHint, 'browser');
                 }}
               >
-                Switch to Browser Speech
+                Use Browser Voice
               </Button>
             ) : null}
           </div>
         ) : null}
 
-        <div className="transcript-stage" aria-live="polite" aria-label="Live transcript output">
+        <div className="transcript-stage" aria-live="polite" aria-label="Live text output">
           {segments.length === 0 && !interimText ? (
             <p className="transcript-placeholder">
-              Click <strong>Start Listening</strong> and speak a sentence in Hindi, English, or
-              Hinglish (for example: &ldquo;Aaj ka meeting 4 PM par schedule karte hain, please
-              confirm.&rdquo;).
+              Your words will appear here as you speak. Example: &ldquo;Aaj ki meeting 4 PM par
+              rakhte hain, please send the link.&rdquo;
             </p>
           ) : (
             <>
@@ -233,7 +207,7 @@ export function LiveStudio({
               ))}
               {interimText ? (
                 <div className="segment-row interim">
-                  <span className="segment-time">LIVE</span>
+                  <span className="segment-time">...</span>
                   <p className="segment-text">{interimText}</p>
                 </div>
               ) : null}
@@ -242,14 +216,14 @@ export function LiveStudio({
         </div>
 
         <div className="studio-footer">
-          <div style={{ flex: 1, minWidth: 240, maxWidth: 420 }}>
+          <div style={{ flex: 1, minWidth: 220, maxWidth: 400 }}>
             <input
               type="text"
               className="input"
               value={titleInput}
               onChange={(e) => setTitleInput(e.target.value)}
-              placeholder="Optional session title (auto-generated if blank)"
-              aria-label="Session title"
+              placeholder="Title for this note (optional)"
+              aria-label="Title for this note"
             />
           </div>
 
@@ -278,7 +252,7 @@ export function LiveStudio({
               onClick={() => void handleSaveToHistory()}
             >
               <Save size={15} strokeWidth={1.75} />
-              {createMutation.isPending ? 'Saving...' : 'Save to History'}
+              {createMutation.isPending ? 'Saving...' : 'Save Note'}
             </Button>
           </div>
         </div>

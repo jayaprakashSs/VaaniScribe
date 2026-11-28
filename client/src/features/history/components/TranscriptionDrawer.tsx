@@ -7,7 +7,6 @@ import {
   formatAbsoluteTime,
   formatDuration,
   formatLanguageLabel,
-  formatNumber,
 } from '../../../lib/format';
 import {
   type TranscriptionRecord,
@@ -100,7 +99,7 @@ export function TranscriptionDrawer({
     }
 
     if (!('speechSynthesis' in window)) {
-      pushToast('Text-to-Speech is not supported in this browser.', 'error');
+      pushToast('Audio playback is not supported in this browser.', 'error');
       return;
     }
 
@@ -118,7 +117,7 @@ export function TranscriptionDrawer({
   const handleSave = async () => {
     if (!record) return;
     if (!title.trim() || !content.trim()) {
-      pushToast('Title and transcript content cannot be empty.', 'error');
+      pushToast('Title and text cannot be empty.', 'error');
       return;
     }
     try {
@@ -131,10 +130,10 @@ export function TranscriptionDrawer({
           notes: notes.trim() || null,
         },
       });
-      pushToast('Saved changes to transcription', 'success');
+      pushToast('Note saved', 'success');
       onClose();
     } catch (err) {
-      pushToast(err instanceof Error ? err.message : 'Failed to update record', 'error');
+      pushToast(err instanceof Error ? err.message : 'Could not save note', 'error');
     }
   };
 
@@ -143,25 +142,22 @@ export function TranscriptionDrawer({
     try {
       await deleteMutation.mutateAsync(record.id);
       setConfirmDeleteOpen(false);
-      pushToast('Transcription deleted', 'info');
+      pushToast('Note deleted', 'info');
       onClose();
     } catch (err) {
-      pushToast(err instanceof Error ? err.message : 'Failed to delete record', 'error');
+      pushToast(err instanceof Error ? err.message : 'Could not delete note', 'error');
     }
   };
 
   const handleExportTxt = () => {
     if (!record) return;
-    const blob = new Blob(
-      [
-        `Title: ${title}\nLanguage: ${primaryLanguage}\nProvider: ${record.provider}\nCreated: ${record.createdAt}\n\n${content}\n`,
-      ],
-      { type: 'text/plain;charset=utf-8' },
-    );
+    const blob = new Blob([`${title}\n\n${content}\n`], {
+      type: 'text/plain;charset=utf-8',
+    });
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
     link.href = url;
-    link.download = `${title.toLowerCase().replace(/[^a-z0-9]+/g, '-') || 'transcript'}.txt`;
+    link.download = `${title.toLowerCase().replace(/[^a-z0-9]+/g, '-') || 'note'}.txt`;
     link.click();
     URL.revokeObjectURL(url);
   };
@@ -174,7 +170,7 @@ export function TranscriptionDrawer({
           stopPlayback();
           onClose();
         }}
-        title="Edit Transcription"
+        title="Edit Note"
         variant="drawer"
         footer={
           <div
@@ -210,7 +206,7 @@ export function TranscriptionDrawer({
                 onClick={() => void handleSave()}
               >
                 <Save size={14} strokeWidth={1.75} />
-                {updateMutation.isPending ? 'Saving...' : 'Save Changes'}
+                {updateMutation.isPending ? 'Saving...' : 'Save'}
               </Button>
             </div>
           </div>
@@ -228,15 +224,13 @@ export function TranscriptionDrawer({
                 borderBottom: '1px solid var(--border-subtle)',
               }}
             >
-              <Badge tone="brand">{record.provider}</Badge>
               {record.detectedLanguages.map((lang) => (
-                <Badge key={lang} tone="neutral">
+                <Badge key={lang} tone="brand">
                   {formatLanguageLabel(lang)}
                 </Badge>
               ))}
               <span className="tabular-nums" style={{ fontSize: 12, color: 'var(--text-secondary)' }}>
-                {formatNumber(record.wordCount)} words · {formatDuration(record.durationSeconds)} ·{' '}
-                {formatAbsoluteTime(record.createdAt)}
+                {formatDuration(record.durationSeconds)} · {formatAbsoluteTime(record.createdAt)}
               </span>
             </div>
 
@@ -259,22 +253,22 @@ export function TranscriptionDrawer({
                 {isSpeaking ? (
                   <>
                     <Square size={14} strokeWidth={1.75} />
-                    Stop Audio
+                    Stop
                   </>
                 ) : (
                   <>
                     <Volume2 size={14} strokeWidth={1.75} />
-                    Read Aloud (TTS)
+                    Listen
                   </>
                 )}
               </Button>
 
               <select
                 className="select"
-                style={{ width: 96, height: 32, fontSize: 13 }}
+                style={{ width: 92, height: 32, fontSize: 13 }}
                 value={speechRate}
                 onChange={(e) => setSpeechRate(Number(e.target.value))}
-                aria-label="Playback speed"
+                aria-label="Speed"
               >
                 <option value={0.85}>0.85x</option>
                 <option value={1}>1.0x</option>
@@ -287,7 +281,7 @@ export function TranscriptionDrawer({
                 size="sm"
                 onClick={() => {
                   void navigator.clipboard.writeText(content);
-                  pushToast('Copied transcript text', 'info');
+                  pushToast('Copied to clipboard', 'info');
                 }}
               >
                 <Copy size={14} strokeWidth={1.75} />
@@ -296,7 +290,7 @@ export function TranscriptionDrawer({
 
               <Button variant="ghost" size="sm" onClick={handleExportTxt}>
                 <Download size={14} strokeWidth={1.75} />
-                Export .txt
+                Download
               </Button>
             </div>
 
@@ -315,7 +309,7 @@ export function TranscriptionDrawer({
 
             <div className="field">
               <label htmlFor="drawer-language" className="field-label">
-                Primary Language
+                Language
               </label>
               <select
                 id="drawer-language"
@@ -323,18 +317,16 @@ export function TranscriptionDrawer({
                 value={primaryLanguage}
                 onChange={(e) => setPrimaryLanguage(e.target.value)}
               >
-                <option value="multilingual">Multilingual (Hindi + English)</option>
+                <option value="multilingual">Hindi + English</option>
                 <option value="hi-IN">Hindi</option>
                 <option value="en-IN">English (India)</option>
                 <option value="en-US">English (US)</option>
-                <option value="en">English</option>
-                <option value="hi">Hindi</option>
               </select>
             </div>
 
             <div className="field">
               <label htmlFor="drawer-content" className="field-label">
-                Transcript Content
+                Text
               </label>
               <textarea
                 id="drawer-content"
@@ -347,7 +339,7 @@ export function TranscriptionDrawer({
 
             <div className="field">
               <label htmlFor="drawer-notes" className="field-label">
-                Notes <span className="field-hint">(optional)</span>
+                Extra Notes <span className="field-hint">(optional)</span>
               </label>
               <textarea
                 id="drawer-notes"
@@ -355,7 +347,7 @@ export function TranscriptionDrawer({
                 style={{ minHeight: 72 }}
                 value={notes}
                 onChange={(e) => setNotes(e.target.value)}
-                placeholder="Add summary or context notes..."
+                placeholder="Add any extra details..."
               />
             </div>
           </>
@@ -364,8 +356,8 @@ export function TranscriptionDrawer({
 
       <DeleteConfirmModal
         open={confirmDeleteOpen}
-        title="Delete transcription?"
-        description="This permanently removes the transcript record from the database. This action cannot be undone."
+        title="Delete note?"
+        description="This note will be permanently deleted."
         isDeleting={deleteMutation.isPending}
         onConfirm={() => void handleDelete()}
         onClose={() => setConfirmDeleteOpen(false)}

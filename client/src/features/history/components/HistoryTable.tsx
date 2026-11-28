@@ -73,7 +73,7 @@ export function HistoryTable({ serverTtsAvailable }: { serverTtsAvailable: boole
 
   const handleQuickSpeak = (record: TranscriptionRecord) => {
     if (!('speechSynthesis' in window)) {
-      pushToast('Browser SpeechSynthesis is unavailable.', 'error');
+      pushToast('Audio playback is not supported in this browser.', 'error');
       return;
     }
     window.speechSynthesis.cancel();
@@ -89,9 +89,9 @@ export function HistoryTable({ serverTtsAvailable }: { serverTtsAvailable: boole
       await deleteMutation.mutateAsync(pendingDeleteRecord.id);
       setSelectedIds((prev) => prev.filter((id) => id !== pendingDeleteRecord.id));
       setPendingDeleteRecord(null);
-      pushToast('Transcription deleted', 'info');
+      pushToast('Note deleted', 'info');
     } catch (err) {
-      pushToast(err instanceof Error ? err.message : 'Failed to delete', 'error');
+      pushToast(err instanceof Error ? err.message : 'Could not delete note', 'error');
     }
   };
 
@@ -100,9 +100,9 @@ export function HistoryTable({ serverTtsAvailable }: { serverTtsAvailable: boole
       const res = await bulkDeleteMutation.mutateAsync(selectedIds);
       setSelectedIds([]);
       setConfirmBulkOpen(false);
-      pushToast(`Deleted ${res.deletedCount} transcriptions`, 'info');
+      pushToast(`Deleted ${res.deletedCount} notes`, 'info');
     } catch (err) {
-      pushToast(err instanceof Error ? err.message : 'Bulk delete failed', 'error');
+      pushToast(err instanceof Error ? err.message : 'Could not delete selected notes', 'error');
     }
   };
 
@@ -114,10 +114,10 @@ export function HistoryTable({ serverTtsAvailable }: { serverTtsAvailable: boole
         <div className="card-header">
           <div className="card-title-group">
             <h2 id="history-heading" className="card-title">
-              Transcription History
+              Saved Notes
             </h2>
             <p className="card-subtitle">
-              Search, filter, edit, listen to, or remove persisted transcriptions.
+              Click any note to read, edit, listen, or download.
             </p>
           </div>
         </div>
@@ -135,14 +135,14 @@ export function HistoryTable({ serverTtsAvailable }: { serverTtsAvailable: boole
                   setSearchInput(val);
                   setParams((prev) => ({ ...prev, q: val, page: 1 }));
                 }}
-                placeholder="Search title, transcript, or notes..."
-                aria-label="Search transcriptions"
+                placeholder="Search notes..."
+                aria-label="Search saved notes"
               />
             </div>
 
             <select
               className="select"
-              style={{ width: 170 }}
+              style={{ width: 165 }}
               value={params.language}
               onChange={(e) =>
                 setParams((prev) => ({ ...prev, language: e.target.value, page: 1 }))
@@ -150,14 +150,14 @@ export function HistoryTable({ serverTtsAvailable }: { serverTtsAvailable: boole
               aria-label="Filter by language"
             >
               <option value="all">All Languages</option>
-              <option value="multilingual">Multilingual</option>
+              <option value="multilingual">Hindi + English</option>
               <option value="hi">Hindi</option>
               <option value="en">English</option>
             </select>
 
             <select
               className="select"
-              style={{ width: 175 }}
+              style={{ width: 160 }}
               value={`${params.sortBy}:${params.sortOrder}`}
               onChange={(e) => {
                 const [sortBy, sortOrder] = e.target.value.split(':') as [
@@ -166,12 +166,11 @@ export function HistoryTable({ serverTtsAvailable }: { serverTtsAvailable: boole
                 ];
                 setParams((prev) => ({ ...prev, sortBy, sortOrder, page: 1 }));
               }}
-              aria-label="Sort transcriptions"
+              aria-label="Sort notes"
             >
               <option value="createdAt:desc">Newest First</option>
               <option value="createdAt:asc">Oldest First</option>
-              <option value="wordCount:desc">Most Words</option>
-              <option value="durationSeconds:desc">Longest Duration</option>
+              <option value="durationSeconds:desc">Longest First</option>
               <option value="title:asc">Title (A–Z)</option>
             </select>
           </div>
@@ -184,13 +183,9 @@ export function HistoryTable({ serverTtsAvailable }: { serverTtsAvailable: boole
             </span>
             <div style={{ display: 'flex', gap: 8 }}>
               <Button variant="ghost" size="sm" onClick={() => setSelectedIds([])}>
-                Clear Selection
+                Cancel
               </Button>
-              <Button
-                variant="danger"
-                size="sm"
-                onClick={() => setConfirmBulkOpen(true)}
-              >
+              <Button variant="danger" size="sm" onClick={() => setConfirmBulkOpen(true)}>
                 <Trash2 size={14} strokeWidth={1.75} />
                 Delete Selected
               </Button>
@@ -202,28 +197,28 @@ export function HistoryTable({ serverTtsAvailable }: { serverTtsAvailable: boole
           <div style={{ padding: 20 }}>
             <div className="alert alert-error" role="alert">
               <span>
-                Could not load transcription history:{' '}
+                Could not load saved notes:{' '}
                 {query.error instanceof Error ? query.error.message : 'Unknown error'}
               </span>
               <Button variant="secondary" size="sm" onClick={() => void query.refetch()}>
-                Retry
+                Try Again
               </Button>
             </div>
           </div>
         ) : query.isLoading ? (
-          <TableSkeleton rows={5} />
+          <TableSkeleton rows={4} />
         ) : items.length === 0 ? (
           <EmptyState
             icon={<FileAudio size={32} strokeWidth={1.5} />}
             title={
               params.q || params.language !== 'all'
-                ? 'No matching transcriptions'
-                : 'No transcriptions saved yet'
+                ? 'No matching notes'
+                : 'No saved notes yet'
             }
             description={
               params.q || params.language !== 'all'
-                ? 'Try clearing your search query or language filter.'
-                : 'Use the Live Multilingual Speech Studio above to record Hindi, English, or Hinglish speech and save it here.'
+                ? 'Try another search word or switch back to All Languages.'
+                : 'Press Start Speaking above to record your first Hindi or English note.'
             }
             action={
               params.q || params.language !== 'all' ? (
@@ -235,7 +230,7 @@ export function HistoryTable({ serverTtsAvailable }: { serverTtsAvailable: boole
                     setParams((prev) => ({ ...prev, q: '', language: 'all', page: 1 }));
                   }}
                 >
-                  Reset Filters
+                  Show All Notes
                 </Button>
               ) : undefined
             }
@@ -250,19 +245,15 @@ export function HistoryTable({ serverTtsAvailable }: { serverTtsAvailable: boole
                       type="checkbox"
                       checked={allOnPageSelected}
                       onChange={toggleAllOnPage}
-                      aria-label="Select all rows on this page"
+                      aria-label="Select all notes on this page"
                     />
                   </th>
-                  <th scope="col">Transcription</th>
-                  <th scope="col">Languages</th>
-                  <th scope="col">Provider</th>
+                  <th scope="col">Note</th>
+                  <th scope="col">Language</th>
                   <th scope="col" className="num-col">
-                    Words
+                    Length
                   </th>
-                  <th scope="col" className="num-col">
-                    Duration
-                  </th>
-                  <th scope="col">Created</th>
+                  <th scope="col">Saved</th>
                   <th scope="col" className="num-col">
                     Actions
                   </th>
@@ -301,10 +292,6 @@ export function HistoryTable({ serverTtsAvailable }: { serverTtsAvailable: boole
                         ))}
                       </div>
                     </td>
-                    <td>
-                      <Badge tone="neutral">{row.provider}</Badge>
-                    </td>
-                    <td className="num-col">{formatNumber(row.wordCount)}</td>
                     <td className="num-col">{formatDuration(row.durationSeconds)}</td>
                     <td
                       title={formatAbsoluteTime(row.createdAt)}
@@ -318,8 +305,8 @@ export function HistoryTable({ serverTtsAvailable }: { serverTtsAvailable: boole
                           variant="ghost"
                           size="sm"
                           iconOnly
-                          title="Read Aloud (TTS)"
-                          aria-label={`Read aloud ${row.title}`}
+                          title="Listen"
+                          aria-label={`Listen to ${row.title}`}
                           onClick={() => handleQuickSpeak(row)}
                         >
                           <Volume2 size={15} strokeWidth={1.75} />
@@ -328,7 +315,7 @@ export function HistoryTable({ serverTtsAvailable }: { serverTtsAvailable: boole
                           variant="ghost"
                           size="sm"
                           iconOnly
-                          title="View or Edit"
+                          title="Edit"
                           aria-label={`Edit ${row.title}`}
                           onClick={() => setActiveRecord(row)}
                         >
@@ -394,7 +381,7 @@ export function HistoryTable({ serverTtsAvailable }: { serverTtsAvailable: boole
 
       <DeleteConfirmModal
         open={Boolean(pendingDeleteRecord)}
-        title="Delete transcription?"
+        title="Delete note?"
         description={
           pendingDeleteRecord
             ? `Are you sure you want to delete "${pendingDeleteRecord.title}"?`
@@ -407,8 +394,8 @@ export function HistoryTable({ serverTtsAvailable }: { serverTtsAvailable: boole
 
       <DeleteConfirmModal
         open={confirmBulkOpen}
-        title={`Delete ${selectedIds.length} transcriptions?`}
-        description="Selected records will be permanently removed from PostgreSQL."
+        title={`Delete ${selectedIds.length} notes?`}
+        description="These selected notes will be permanently removed."
         isDeleting={bulkDeleteMutation.isPending}
         onConfirm={() => void handleConfirmBulkDelete()}
         onClose={() => setConfirmBulkOpen(false)}

@@ -34,17 +34,17 @@ export function formatAbsoluteTime(isoDate: string): string {
 }
 
 const LANGUAGE_LABELS: Record<string, string> = {
-  multilingual: 'Multilingual (HI + EN)',
+  multilingual: 'Hindi + English',
   hi: 'Hindi',
   'hi-IN': 'Hindi',
   en: 'English',
-  'en-IN': 'English (IN)',
-  'en-US': 'English (US)',
-  'hi-en': 'Hinglish',
+  'en-IN': 'English',
+  'en-US': 'English',
+  'hi-en': 'Hindi + English',
   ur: 'Urdu',
   bn: 'Bengali',
   ta: 'Tamil',
-  auto: 'Auto-Detect',
+  auto: 'Auto',
 };
 
 export function formatLanguageLabel(code: string): string {
