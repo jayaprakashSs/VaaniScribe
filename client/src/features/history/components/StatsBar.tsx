@@ -7,36 +7,31 @@ export function StatsBar({ stats }: { stats: TranscriptionStats | undefined }) {
   const languages = stats?.distinctLanguages ?? [];
 
   return (
-    <section
-      className="grid grid-cols-1 sm:grid-cols-3 gap-4"
-      aria-label="Summary"
-    >
-      <div className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-lg px-5 py-4 flex flex-col gap-1">
-        <span className="text-xs font-medium uppercase tracking-wider text-[var(--text-secondary)]">
-          Saved Notes
+    <section className="grid grid-cols-3 gap-3 mb-4" aria-label="Summary">
+      <div className="card-surface px-4 py-3 flex flex-col gap-0.5">
+        <span className="text-[11px] font-semibold uppercase tracking-wider text-[var(--text-tertiary)]">
+          Notes
         </span>
-        <span className="tabular-nums text-2xl font-semibold tracking-tight leading-tight text-[var(--text-primary)]">
+        <span className="tabular-nums text-xl font-semibold tracking-tight text-[var(--text-primary)]">
           {formatNumber(totalCount)}
         </span>
       </div>
 
-      <div className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-lg px-5 py-4 flex flex-col gap-1">
-        <span className="text-xs font-medium uppercase tracking-wider text-[var(--text-secondary)]">
-          Total Time
+      <div className="card-surface px-4 py-3 flex flex-col gap-0.5">
+        <span className="text-[11px] font-semibold uppercase tracking-wider text-[var(--text-tertiary)]">
+          Time
         </span>
-        <span className="tabular-nums text-2xl font-semibold tracking-tight leading-tight text-[var(--text-primary)]">
+        <span className="tabular-nums text-xl font-semibold tracking-tight text-[var(--text-primary)]">
           {formatTotalDuration(totalDuration)}
         </span>
       </div>
 
-      <div className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-lg px-5 py-4 flex flex-col gap-1">
-        <span className="text-xs font-medium uppercase tracking-wider text-[var(--text-secondary)]">
+      <div className="card-surface px-4 py-3 flex flex-col gap-0.5 min-w-0">
+        <span className="text-[11px] font-semibold uppercase tracking-wider text-[var(--text-tertiary)]">
           Languages
         </span>
-        <span className="tabular-nums text-lg font-semibold tracking-tight pt-1 text-[var(--text-primary)]">
-          {languages.length > 0
-            ? languages.map(formatLanguageLabel).join(', ')
-            : 'None yet'}
+        <span className="text-sm font-semibold tracking-tight pt-1 truncate text-[var(--text-primary)]">
+          {languages.length > 0 ? languages.map(formatLanguageLabel).join(', ') : 'None yet'}
         </span>
       </div>
     </section>

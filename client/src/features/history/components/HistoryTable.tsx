@@ -1,13 +1,16 @@
 import {
+  CheckSquare,
   ChevronLeft,
   ChevronRight,
+  Clock,
   FileAudio,
   Pencil,
   Search,
+  Square,
   Trash2,
   Volume2,
 } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Badge, Button, EmptyState, TableSkeleton } from '../../../components/ui/Primitives';
 import { useToast } from '../../../components/ui/Toast';
 import {
@@ -33,14 +36,16 @@ export function HistoryTable({ serverTtsAvailable }: { serverTtsAvailable: boole
 
   const [params, setParams] = useState<ListTranscriptionsParams>({
     page: 1,
-    pageSize: 10,
+    pageSize: 8,
     q: '',
     language: 'all',
     sortBy: 'createdAt',
     sortOrder: 'desc',
   });
   const [searchInput, setSearchInput] = useState('');
+  const [selectMode, setSelectMode] = useState(false);
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
+  const [speakingId, setSpeakingId] = useState<string | null>(null);
   const [activeRecord, setActiveRecord] = useState<TranscriptionRecord | null>(null);
   const [pendingDeleteRecord, setPendingDeleteRecord] = useState<TranscriptionRecord | null>(null);
   const [confirmBulkOpen, setConfirmBulkOpen] = useState(false);
@@ -51,6 +56,14 @@ export function HistoryTable({ serverTtsAvailable }: { serverTtsAvailable: boole
 
   const items = query.data?.items ?? [];
   const meta = query.data?.meta;
+
+  useEffect(() => {
+    return () => {
+      if ('speechSynthesis' in window) {
+        window.speechSynthesis.cancel();
+      }
+    };
+  }, []);
 
   const allOnPageSelected =
     items.length > 0 && items.every((item) => selectedIds.includes(item.id));
@@ -76,10 +89,18 @@ export function HistoryTable({ serverTtsAvailable }: { serverTtsAvailable: boole
       pushToast('Audio playback is not supported in this browser.', 'error');
       return;
     }
+    if (speakingId === record.id) {
+      window.speechSynthesis.cancel();
+      setSpeakingId(null);
+      return;
+    }
     window.speechSynthesis.cancel();
     const utterance = new SpeechSynthesisUtterance(record.content);
     const hasDevanagari = /[\u0900-\u097F]/.test(record.content);
     utterance.lang = hasDevanagari || record.primaryLanguage === 'hi-IN' ? 'hi-IN' : 'en-IN';
+    utterance.onend = () => setSpeakingId(null);
+    utterance.onerror = () => setSpeakingId(null);
+    setSpeakingId(record.id);
     window.speechSynthesis.speak(utterance);
   };
 
@@ -99,6 +120,7 @@ export function HistoryTable({ serverTtsAvailable }: { serverTtsAvailable: boole
     try {
       const res = await bulkDeleteMutation.mutateAsync(selectedIds);
       setSelectedIds([]);
+      setSelectMode(false);
       setConfirmBulkOpen(false);
       pushToast(`Deleted ${res.deletedCount} notes`, 'info');
     } catch (err) {
@@ -110,96 +132,128 @@ export function HistoryTable({ serverTtsAvailable }: { serverTtsAvailable: boole
     <>
       <StatsBar stats={meta?.stats} />
 
-      <section
-        className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-lg"
-        aria-labelledby="history-heading"
-      >
-        <div className="px-5 py-4 border-b border-[var(--border-subtle)] flex items-center justify-between gap-4 flex-wrap">
-          <div className="flex flex-col gap-0.5">
-            <h2 id="history-heading" className="m-0 text-base font-semibold tracking-tight">
+      <section className="card-surface overflow-hidden" aria-labelledby="history-heading">
+        {/* Header */}
+        <div className="px-5 py-4 border-b border-[var(--border-subtle)] flex items-center justify-between gap-3">
+          <div>
+            <h2
+              id="history-heading"
+              className="m-0 text-base font-semibold tracking-tight text-[var(--text-primary)]"
+            >
               Saved Notes
             </h2>
-            <p className="m-0 text-[13px]" style={{ color: 'var(--text-secondary)' }}>
-              Tap any note to open, edit, or listen to it.
+            <p className="m-0 mt-0.5 text-[13px] text-[var(--text-secondary)]">
+              Click any note to read, edit, listen, or download.
             </p>
           </div>
-        </div>
 
-        <div className="px-5 py-4 border-b border-[var(--border-subtle)] flex flex-wrap items-center justify-between gap-3">
-          <div className="flex flex-wrap items-center gap-2 flex-1">
-            <div className="relative min-w-[220px] max-w-[340px] flex-1">
-              <Search
-                size={15}
-                className="absolute left-2.5 top-1/2 -translate-y-1/2 text-[var(--text-tertiary)] pointer-events-none"
-                strokeWidth={1.75}
-              />
-              <input
-                type="search"
-                className="input-base h-9 pl-8"
-                value={searchInput}
-                onChange={(e) => {
-                  const val = e.target.value;
-                  setSearchInput(val);
-                  setParams((prev) => ({ ...prev, q: val, page: 1 }));
-                }}
-                placeholder="Search notes..."
-                aria-label="Search saved notes"
-              />
-            </div>
-
-            <select
-              className="input-base h-9 w-[165px]"
-              value={params.language}
-              onChange={(e) =>
-                setParams((prev) => ({ ...prev, language: e.target.value, page: 1 }))
-              }
-              aria-label="Filter by language"
-            >
-              <option value="all">All Languages</option>
-              <option value="multilingual">Hindi + English</option>
-              <option value="hi">Hindi</option>
-              <option value="en">English</option>
-            </select>
-
-            <select
-              className="input-base h-9 w-[160px]"
-              value={`${params.sortBy}:${params.sortOrder}`}
-              onChange={(e) => {
-                const [sortBy, sortOrder] = e.target.value.split(':') as [
-                  ListTranscriptionsParams['sortBy'],
-                  ListTranscriptionsParams['sortOrder'],
-                ];
-                setParams((prev) => ({ ...prev, sortBy, sortOrder, page: 1 }));
+          {items.length > 0 ? (
+            <Button
+              variant={selectMode ? 'secondary' : 'ghost'}
+              size="sm"
+              onClick={() => {
+                setSelectMode((prev) => !prev);
+                setSelectedIds([]);
               }}
-              aria-label="Sort notes"
             >
-              <option value="createdAt:desc">Newest First</option>
-              <option value="createdAt:asc">Oldest First</option>
-              <option value="durationSeconds:desc">Longest First</option>
-              <option value="title:asc">Title (A–Z)</option>
-            </select>
-          </div>
+              {selectMode ? (
+                <>
+                  <CheckSquare size={14} strokeWidth={1.75} />
+                  Done
+                </>
+              ) : (
+                <>
+                  <Square size={14} strokeWidth={1.75} />
+                  Select
+                </>
+              )}
+            </Button>
+          ) : null}
         </div>
 
-        {selectedIds.length > 0 ? (
+        {/* Search & Filters Row */}
+        <div className="px-5 py-3 bg-[var(--bg-muted)] border-b border-[var(--border-subtle)] flex flex-wrap sm:flex-nowrap items-center gap-2">
+          <div className="relative flex-1 min-w-[160px]">
+            <Search
+              size={15}
+              className="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--text-tertiary)] pointer-events-none"
+              strokeWidth={1.75}
+            />
+            <input
+              type="search"
+              className="input-base h-9 pl-9"
+              value={searchInput}
+              onChange={(e) => {
+                const val = e.target.value;
+                setSearchInput(val);
+                setParams((prev) => ({ ...prev, q: val, page: 1 }));
+              }}
+              placeholder="Search notes..."
+              aria-label="Search saved notes"
+            />
+          </div>
+
+          <select
+            className="input-base h-9 w-[134px] shrink-0"
+            value={params.language}
+            onChange={(e) =>
+              setParams((prev) => ({ ...prev, language: e.target.value, page: 1 }))
+            }
+            aria-label="Filter by language"
+          >
+            <option value="all">All Languages</option>
+            <option value="multilingual">Hindi + English</option>
+            <option value="hi">Hindi</option>
+            <option value="en">English</option>
+          </select>
+
+          <select
+            className="input-base h-9 w-[124px] shrink-0"
+            value={`${params.sortBy}:${params.sortOrder}`}
+            onChange={(e) => {
+              const [sortBy, sortOrder] = e.target.value.split(':') as [
+                ListTranscriptionsParams['sortBy'],
+                ListTranscriptionsParams['sortOrder'],
+              ];
+              setParams((prev) => ({ ...prev, sortBy, sortOrder, page: 1 }));
+            }}
+            aria-label="Sort notes"
+          >
+            <option value="createdAt:desc">Newest</option>
+            <option value="createdAt:asc">Oldest</option>
+            <option value="durationSeconds:desc">Longest</option>
+            <option value="title:asc">Title (A–Z)</option>
+          </select>
+        </div>
+
+        {/* Multi-select Bulk Toolbar */}
+        {selectMode ? (
           <div className="flex items-center justify-between gap-3 px-5 py-2.5 bg-[var(--brand-50)] border-b border-[var(--border-subtle)]">
-            <span className="text-[13px] font-medium">{selectedIds.length} selected</span>
-            <div className="flex gap-2">
-              <Button variant="ghost" size="sm" onClick={() => setSelectedIds([])}>
-                Cancel
-              </Button>
-              <Button variant="danger" size="sm" onClick={() => setConfirmBulkOpen(true)}>
-                <Trash2 size={14} strokeWidth={1.75} />
-                Delete Selected
-              </Button>
+            <label className="inline-flex items-center gap-2 text-[13px] font-medium text-[var(--text-primary)] cursor-pointer">
+              <input
+                type="checkbox"
+                checked={allOnPageSelected}
+                onChange={toggleAllOnPage}
+                aria-label="Select all notes on this page"
+              />
+              {selectedIds.length > 0 ? `${selectedIds.length} selected` : 'Select all'}
+            </label>
+            <div className="flex items-center gap-2">
+              {selectedIds.length > 0 ? (
+                <Button variant="danger" size="sm" onClick={() => setConfirmBulkOpen(true)}>
+                  <Trash2 size={14} strokeWidth={1.75} />
+                  Delete ({selectedIds.length})
+                </Button>
+              ) : null}
             </div>
           </div>
         ) : null}
 
+        {/* Content */}
         {query.isError ? (
           <div className="p-5">
             <div
-              className="px-4 py-3 rounded-md border border-[var(--danger-600)] bg-[var(--danger-50)] text-[var(--danger-600)] flex items-start justify-between gap-3 text-sm"
+              className="px-4 py-3 rounded-lg border border-[var(--danger-600)] bg-[var(--danger-50)] text-[var(--danger-600)] flex items-center justify-between gap-3 text-sm"
               role="alert"
             >
               <span>
@@ -215,16 +269,14 @@ export function HistoryTable({ serverTtsAvailable }: { serverTtsAvailable: boole
           <TableSkeleton rows={4} />
         ) : items.length === 0 ? (
           <EmptyState
-            icon={<FileAudio size={32} strokeWidth={1.5} />}
+            icon={<FileAudio size={22} strokeWidth={1.6} />}
             title={
-              params.q || params.language !== 'all'
-                ? 'No matching notes'
-                : 'No saved notes yet'
+              params.q || params.language !== 'all' ? 'No matching notes' : 'No saved notes yet'
             }
             description={
               params.q || params.language !== 'all'
-                ? 'Try another search word or switch back to All Languages.'
-                : 'Press Start Speaking above to record your first Hindi or English note.'
+                ? 'Try a different keyword or switch back to All Languages.'
+                : 'Speak into the recorder on the left and click Save Note to keep it here.'
             }
             action={
               params.q || params.language !== 'all' ? (
@@ -242,111 +294,61 @@ export function HistoryTable({ serverTtsAvailable }: { serverTtsAvailable: boole
             }
           />
         ) : (
-          <div className="w-full overflow-x-auto">
-            <table className="w-full border-collapse text-left">
-              <thead>
-                <tr>
-                  <th
-                    scope="col"
-                    className="w-9 px-4 py-2.5 text-xs font-semibold text-[var(--text-secondary)] bg-[var(--bg-muted)] border-b border-[var(--border-subtle)]"
-                  >
+          <ul className="m-0 p-0 list-none divide-y divide-[var(--border-subtle)]">
+            {items.map((row) => {
+              const isSelected = selectedIds.includes(row.id);
+              const isPlaying = speakingId === row.id;
+              const langs =
+                row.detectedLanguages.length > 0 ? row.detectedLanguages : [row.primaryLanguage];
+
+              return (
+                <li
+                  key={row.id}
+                  className={`group px-5 py-4 transition-colors duration-150 cursor-pointer flex items-start gap-3 ${
+                    isSelected ? 'bg-[var(--brand-50)]' : 'hover:bg-[var(--bg-hover)]'
+                  }`}
+                  onClick={() => {
+                    if (selectMode) {
+                      toggleOne(row.id);
+                    } else {
+                      setActiveRecord(row);
+                    }
+                  }}
+                >
+                  {selectMode ? (
                     <input
                       type="checkbox"
-                      checked={allOnPageSelected}
-                      onChange={toggleAllOnPage}
-                      aria-label="Select all notes on this page"
+                      checked={isSelected}
+                      onChange={() => toggleOne(row.id)}
+                      onClick={(e) => e.stopPropagation()}
+                      aria-label={`Select ${row.title}`}
+                      className="mt-1 shrink-0"
                     />
-                  </th>
-                  <th
-                    scope="col"
-                    className="px-4 py-2.5 text-xs font-semibold text-[var(--text-secondary)] bg-[var(--bg-muted)] border-b border-[var(--border-subtle)] whitespace-nowrap"
-                  >
-                    Note
-                  </th>
-                  <th
-                    scope="col"
-                    className="px-4 py-2.5 text-xs font-semibold text-[var(--text-secondary)] bg-[var(--bg-muted)] border-b border-[var(--border-subtle)] whitespace-nowrap"
-                  >
-                    Language
-                  </th>
-                  <th
-                    scope="col"
-                    className="px-4 py-2.5 text-xs font-semibold text-[var(--text-secondary)] bg-[var(--bg-muted)] border-b border-[var(--border-subtle)] whitespace-nowrap text-right"
-                  >
-                    Length
-                  </th>
-                  <th
-                    scope="col"
-                    className="px-4 py-2.5 text-xs font-semibold text-[var(--text-secondary)] bg-[var(--bg-muted)] border-b border-[var(--border-subtle)] whitespace-nowrap"
-                  >
-                    Saved
-                  </th>
-                  <th
-                    scope="col"
-                    className="px-4 py-2.5 text-xs font-semibold text-[var(--text-secondary)] bg-[var(--bg-muted)] border-b border-[var(--border-subtle)] whitespace-nowrap text-right"
-                  >
-                    Actions
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                {items.map((row) => (
-                  <tr
-                    key={row.id}
-                    className="transition-colors hover:bg-[var(--bg-hover)] border-b border-[var(--border-subtle)] last:border-b-0"
-                  >
-                    <td className="px-4 py-3 align-top">
-                      <input
-                        type="checkbox"
-                        checked={selectedIds.includes(row.id)}
-                        onChange={() => toggleOne(row.id)}
-                        aria-label={`Select ${row.title}`}
-                      />
-                    </td>
-                    <td className="px-4 py-3 text-sm align-top">
-                      <button
-                        type="button"
-                        className="bg-transparent border-0 p-0 text-left font-semibold text-[var(--text-primary)] cursor-pointer hover:text-[var(--brand-600)] hover:underline"
-                        onClick={() => setActiveRecord(row)}
-                      >
+                  ) : null}
+
+                  <div className="flex-1 min-w-0">
+                    <div className="flex items-start justify-between gap-2">
+                      <h3 className="m-0 text-sm font-semibold text-[var(--text-primary)] truncate">
                         {row.title}
-                      </button>
-                      <p className="mt-1 mb-0 text-[13px] text-[var(--text-secondary)] max-w-[520px] line-clamp-2">
-                        {row.content}
-                      </p>
-                    </td>
-                    <td className="px-4 py-3 align-top">
-                      <div className="flex flex-wrap gap-1">
-                        {(row.detectedLanguages.length > 0
-                          ? row.detectedLanguages
-                          : [row.primaryLanguage]
-                        ).map((lang) => (
-                          <Badge key={lang} tone="brand">
-                            {formatLanguageLabel(lang)}
-                          </Badge>
-                        ))}
-                      </div>
-                    </td>
-                    <td className="px-4 py-3 text-sm align-top text-right tabular-nums whitespace-nowrap">
-                      {formatDuration(row.durationSeconds)}
-                    </td>
-                    <td
-                      title={formatAbsoluteTime(row.createdAt)}
-                      className="px-4 py-3 text-sm align-top text-[var(--text-secondary)] whitespace-nowrap"
-                    >
-                      {formatRelativeTime(row.createdAt)}
-                    </td>
-                    <td className="px-4 py-3 align-top">
-                      <div className="flex items-center justify-end gap-1">
+                      </h3>
+
+                      <div
+                        className="flex items-center gap-0.5 shrink-0 -mt-1 -mr-1.5"
+                        onClick={(e) => e.stopPropagation()}
+                      >
                         <Button
-                          variant="ghost"
+                          variant={isPlaying ? 'primary' : 'ghost'}
                           size="sm"
                           iconOnly
-                          title="Listen"
-                          aria-label={`Listen to ${row.title}`}
+                          title={isPlaying ? 'Stop listening' : 'Listen'}
+                          aria-label={isPlaying ? `Stop listening to ${row.title}` : `Listen to ${row.title}`}
                           onClick={() => handleQuickSpeak(row)}
                         >
-                          <Volume2 size={15} strokeWidth={1.75} />
+                          {isPlaying ? (
+                            <Square size={13} strokeWidth={2} />
+                          ) : (
+                            <Volume2 size={15} strokeWidth={1.75} />
+                          )}
                         </Button>
                         <Button
                           variant="ghost"
@@ -356,7 +358,7 @@ export function HistoryTable({ serverTtsAvailable }: { serverTtsAvailable: boole
                           aria-label={`Edit ${row.title}`}
                           onClick={() => setActiveRecord(row)}
                         >
-                          <Pencil size={15} strokeWidth={1.75} />
+                          <Pencil size={14} strokeWidth={1.75} />
                         </Button>
                         <Button
                           variant="ghost"
@@ -366,46 +368,68 @@ export function HistoryTable({ serverTtsAvailable }: { serverTtsAvailable: boole
                           aria-label={`Delete ${row.title}`}
                           onClick={() => setPendingDeleteRecord(row)}
                         >
-                          <Trash2 size={15} strokeWidth={1.75} />
+                          <Trash2 size={14} strokeWidth={1.75} />
                         </Button>
                       </div>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+                    </div>
+
+                    <p className="mt-1 mb-2 text-[13px] leading-relaxed text-[var(--text-secondary)] line-clamp-2 break-words">
+                      {row.content}
+                    </p>
+
+                    <div className="flex flex-wrap items-center gap-2 text-xs text-[var(--text-tertiary)]">
+                      {langs.map((lang) => (
+                        <Badge key={lang} tone="brand">
+                          {formatLanguageLabel(lang)}
+                        </Badge>
+                      ))}
+                      <span className="inline-flex items-center gap-1 tabular-nums">
+                        <Clock size={12} strokeWidth={1.75} />
+                        {formatDuration(row.durationSeconds)}
+                      </span>
+                      <span title={formatAbsoluteTime(row.createdAt)}>
+                        · {formatRelativeTime(row.createdAt)}
+                      </span>
+                    </div>
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
         )}
 
+        {/* Pagination */}
         {meta && meta.total > 0 ? (
-          <div className="flex items-center justify-between px-5 py-3 border-t border-[var(--border-subtle)] text-[13px] text-[var(--text-secondary)] flex-wrap gap-3">
+          <div className="flex items-center justify-between px-5 py-3 border-t border-[var(--border-subtle)] bg-[var(--bg-muted)] text-xs text-[var(--text-secondary)] flex-wrap gap-2">
             <span className="tabular-nums">
-              Showing {(meta.page - 1) * meta.pageSize + 1} to{' '}
+              Showing {(meta.page - 1) * meta.pageSize + 1}–
               {Math.min(meta.page * meta.pageSize, meta.total)} of {formatNumber(meta.total)}
             </span>
-            <div className="flex items-center gap-2">
-              <Button
-                variant="secondary"
-                size="sm"
-                disabled={meta.page <= 1}
-                onClick={() => setParams((prev) => ({ ...prev, page: prev.page - 1 }))}
-              >
-                <ChevronLeft size={14} strokeWidth={1.75} />
-                Previous
-              </Button>
-              <span className="tabular-nums">
-                Page {meta.page} of {meta.totalPages}
-              </span>
-              <Button
-                variant="secondary"
-                size="sm"
-                disabled={meta.page >= meta.totalPages}
-                onClick={() => setParams((prev) => ({ ...prev, page: prev.page + 1 }))}
-              >
-                Next
-                <ChevronRight size={14} strokeWidth={1.75} />
-              </Button>
-            </div>
+            {meta.totalPages > 1 ? (
+              <div className="flex items-center gap-1.5">
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  disabled={meta.page <= 1}
+                  onClick={() => setParams((prev) => ({ ...prev, page: prev.page - 1 }))}
+                >
+                  <ChevronLeft size={14} strokeWidth={1.75} />
+                  Prev
+                </Button>
+                <span className="tabular-nums px-1.5">
+                  {meta.page} / {meta.totalPages}
+                </span>
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  disabled={meta.page >= meta.totalPages}
+                  onClick={() => setParams((prev) => ({ ...prev, page: prev.page + 1 }))}
+                >
+                  Next
+                  <ChevronRight size={14} strokeWidth={1.75} />
+                </Button>
+              </div>
+            ) : null}
           </div>
         ) : null}
       </section>

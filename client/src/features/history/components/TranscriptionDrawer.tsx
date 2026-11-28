@@ -217,9 +217,9 @@ export function TranscriptionDrawer({
               </span>
             </div>
 
-            <div className="flex flex-wrap items-center gap-2 p-3 rounded-md bg-[var(--bg-muted)]">
+            <div className="flex flex-wrap items-center gap-2 p-3 rounded-lg bg-[var(--bg-muted)] border border-[var(--border-subtle)]">
               <Button
-                variant={isSpeaking ? 'danger' : 'secondary'}
+                variant={isSpeaking ? 'danger' : 'primary'}
                 size="sm"
                 onClick={() => void handleReadAloud()}
               >

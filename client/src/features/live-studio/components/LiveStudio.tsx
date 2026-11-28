@@ -12,6 +12,13 @@ import {
 import { AudioMeter } from './AudioMeter';
 import { ManualEntryModal } from './ManualEntryModal';
 
+const LANGUAGE_OPTIONS: { value: LanguageHint; label: string }[] = [
+  { value: 'multilingual', label: 'Hindi + English' },
+  { value: 'hi-IN', label: 'Hindi' },
+  { value: 'en-IN', label: 'English' },
+  { value: 'auto', label: 'Auto' },
+];
+
 export function LiveStudio({
   serverSttAvailable,
 }: {
@@ -21,11 +28,11 @@ export function LiveStudio({
   const createMutation = useCreateTranscriptionMutation();
 
   const [languageHint, setLanguageHint] = useState<LanguageHint>('multilingual');
-  const [engine, setEngine] = useState<EnginePreference>(
-    serverSttAvailable ? 'server' : 'browser',
-  );
+  const [engineOverride, setEngineOverride] = useState<EnginePreference | null>(null);
   const [titleInput, setTitleInput] = useState('');
   const [manualModalOpen, setManualModalOpen] = useState(false);
+
+  const engine: EnginePreference = engineOverride ?? (serverSttAvailable ? 'server' : 'browser');
 
   const {
     liveState,
@@ -53,9 +60,7 @@ export function LiveStudio({
 
   const handleSaveToHistory = async () => {
     if (!fullText) return;
-    if (isListening) {
-      await stop();
-    }
+    if (isListening) await stop();
     try {
       await createMutation.mutateAsync({
         ...(titleInput.trim() ? { title: titleInput.trim() } : {}),
@@ -80,28 +85,29 @@ export function LiveStudio({
   };
 
   return (
-    <section
-      className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-lg"
-      aria-labelledby="live-studio-heading"
-    >
-      <div className="px-5 py-4 border-b border-[var(--border-subtle)] flex items-center justify-between gap-4 flex-wrap">
-        <div className="flex flex-col gap-0.5">
-          <h2 id="live-studio-heading" className="m-0 text-base font-semibold tracking-tight">
+    <section className="card-surface overflow-hidden" aria-labelledby="live-studio-heading">
+      {/* Header */}
+      <div className="px-5 sm:px-6 py-4 border-b border-[var(--border-subtle)] flex items-center justify-between gap-3 flex-wrap">
+        <div>
+          <h2
+            id="live-studio-heading"
+            className="m-0 text-base font-semibold tracking-tight text-[var(--text-primary)]"
+          >
             Voice to Text
           </h2>
-          <p className="m-0 text-[13px]" style={{ color: 'var(--text-secondary)' }}>
-            Speak in Hindi, English, or both — your words appear below automatically.
+          <p className="m-0 mt-0.5 text-[13px] text-[var(--text-secondary)]">
+            Speak in Hindi, English, or both — your words appear live below.
           </p>
         </div>
 
-        <div className="flex items-center gap-2 flex-wrap">
+        <div className="flex items-center gap-2">
           {liveState === 'listening' ? (
             <Badge tone="danger">
-              <span className="w-2 h-2 rounded-full bg-[var(--danger-600)] animate-pulse" />
+              <span className="w-1.5 h-1.5 rounded-full bg-[var(--danger-600)] record-pulse" />
               Listening
             </Badge>
           ) : liveState === 'connecting' ? (
-            <Badge tone="brand">Starting mic...</Badge>
+            <Badge tone="brand">Starting mic…</Badge>
           ) : null}
 
           <Button variant="secondary" size="sm" onClick={() => setManualModalOpen(true)}>
@@ -111,105 +117,129 @@ export function LiveStudio({
         </div>
       </div>
 
-      <div className="p-5">
-        <div className="flex flex-wrap items-center justify-between gap-4">
-          <div className="flex flex-wrap items-center gap-3">
-            <Button
-              variant={isListening ? 'danger' : 'primary'}
-              onClick={() => void handleToggle()}
-            >
-              {isListening ? (
-                <>
-                  <Square size={15} strokeWidth={1.75} />
-                  Stop
-                </>
-              ) : (
-                <>
-                  <Mic size={15} strokeWidth={1.75} />
-                  Start Speaking
-                </>
-              )}
-            </Button>
+      {/* Controls Bar */}
+      <div className="px-5 sm:px-6 py-3.5 bg-[var(--bg-muted)] border-b border-[var(--border-subtle)] flex flex-wrap items-center justify-between gap-3">
+        <div className="flex items-center gap-3">
+          <Button
+            variant={isListening ? 'danger' : 'primary'}
+            onClick={() => void handleToggle()}
+            className="h-10 px-5 font-semibold"
+          >
+            {isListening ? (
+              <>
+                <Square size={14} strokeWidth={2} />
+                Stop
+              </>
+            ) : (
+              <>
+                <Mic size={15} strokeWidth={2} />
+                Start Speaking
+              </>
+            )}
+          </Button>
 
-            <div className="flex items-center gap-3 px-3 py-1.5 rounded-md bg-[var(--bg-muted)] border border-[var(--border-subtle)]">
-              <AudioMeter levels={levels} active={liveState === 'listening'} />
-              <span className="tabular-nums text-[13px] font-medium">
-                {formatDuration(elapsedSeconds)}
-              </span>
-            </div>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-3">
-            <div className="min-w-[170px]">
-              <select
-                id="language-mode"
-                className="input-base h-9"
-                value={languageHint}
-                disabled={isListening}
-                onChange={(e) => setLanguageHint(e.target.value as LanguageHint)}
-                aria-label="Spoken language"
-              >
-                <option value="multilingual">Hindi + English</option>
-                <option value="hi-IN">Hindi only</option>
-                <option value="en-IN">English (India)</option>
-                <option value="en-US">English (US)</option>
-                <option value="auto">Auto-Detect</option>
-              </select>
-            </div>
+          <div className="flex items-center gap-2.5 px-3 h-10 rounded-lg bg-[var(--bg-surface)] border border-[var(--border-default)]">
+            <AudioMeter levels={levels} active={liveState === 'listening'} />
+            <span className="tabular-nums text-[13px] font-medium text-[var(--text-secondary)]">
+              {formatDuration(elapsedSeconds)}
+            </span>
           </div>
         </div>
 
-        {errorMessage ? (
-          <div
-            className="mt-3.5 px-4 py-3 rounded-md border border-[var(--danger-600)] bg-[var(--danger-50)] text-[var(--danger-600)] flex items-start justify-between gap-3 text-sm"
-            role="alert"
-          >
-            <span>{errorMessage}</span>
-            {engine === 'server' ? (
-              <Button
-                variant="secondary"
-                size="sm"
-                onClick={() => {
-                  setEngine('browser');
-                  void start(languageHint, 'browser');
-                }}
-              >
-                Try Again
-              </Button>
-            ) : null}
-          </div>
-        ) : null}
-
+        {/* Language Segmented Pills */}
         <div
-          className="mt-4 border border-[var(--border-subtle)] rounded-lg bg-[var(--bg-app)] min-h-[168px] max-h-[300px] overflow-y-auto p-4 flex flex-col gap-2.5"
+          className="inline-flex items-center p-0.5 rounded-lg bg-[var(--bg-surface)] border border-[var(--border-default)]"
+          role="group"
+          aria-label="Spoken language"
+        >
+          {LANGUAGE_OPTIONS.map((opt) => {
+            const active = languageHint === opt.value;
+            return (
+              <button
+                key={opt.value}
+                type="button"
+                disabled={isListening}
+                onClick={() => setLanguageHint(opt.value)}
+                className={`px-2.5 py-1.5 rounded-md text-xs font-medium transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed ${
+                  active
+                    ? 'bg-[var(--brand-600)] text-white'
+                    : 'bg-transparent text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-hover)]'
+                }`}
+              >
+                {opt.label}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      {/* Error Alert */}
+      {errorMessage ? (
+        <div
+          className="mx-5 sm:mx-6 mt-4 px-4 py-3 rounded-lg border border-[var(--danger-600)] bg-[var(--danger-50)] text-[var(--danger-600)] flex items-center justify-between gap-3 text-sm"
+          role="alert"
+        >
+          <span>{errorMessage}</span>
+          <Button
+            variant="secondary"
+            size="sm"
+            onClick={() => {
+              setEngineOverride('browser');
+              void start(languageHint, 'browser');
+            }}
+          >
+            Try Again
+          </Button>
+        </div>
+      ) : null}
+
+      {/* Live Transcript Canvas */}
+      <div className="p-5 sm:p-6">
+        <div
+          className={`rounded-xl border min-h-[240px] max-h-[380px] overflow-y-auto p-4 sm:p-5 flex flex-col gap-2.5 transition-colors duration-200 ${
+            isListening
+              ? 'bg-[var(--brand-50)] border-[var(--brand-100)]'
+              : 'bg-[var(--bg-app)] border-[var(--border-subtle)]'
+          }`}
           aria-live="polite"
           aria-label="Live text output"
         >
           {segments.length === 0 && !interimText ? (
-            <p className="text-sm my-auto" style={{ color: 'var(--text-secondary)' }}>
-              Your words will appear here as you speak.
-            </p>
+            <div className="my-auto py-8 flex flex-col items-center text-center gap-2.5">
+              <div className="w-11 h-11 rounded-xl bg-[var(--bg-muted)] text-[var(--text-tertiary)] flex items-center justify-center">
+                <Mic size={20} strokeWidth={1.6} />
+              </div>
+              <p className="m-0 text-sm font-medium text-[var(--text-primary)]">
+                {isListening ? 'Listening… speak now' : 'Ready when you are'}
+              </p>
+              <p className="m-0 text-[13px] text-[var(--text-secondary)] max-w-sm">
+                {isListening
+                  ? 'Talk normally in Hindi, English, or a mix of both.'
+                  : 'Press Start Speaking above and your words will appear here in real time.'}
+              </p>
+            </div>
           ) : (
             <>
               {segments.map((seg) => (
-                <div key={seg.id} className="flex items-start gap-3 px-2 py-1.5 rounded-md">
-                  <span className="font-mono text-xs text-[var(--text-tertiary)] pt-0.5 shrink-0">
+                <div
+                  key={seg.id}
+                  className="flex items-start gap-3 px-3.5 py-2.5 rounded-lg bg-[var(--bg-surface)] border border-[var(--border-subtle)]"
+                >
+                  <span className="font-mono text-[11px] text-[var(--text-tertiary)] pt-1 shrink-0 tabular-nums">
                     {formatDuration(seg.timestampMs / 1000)}
                   </span>
-                  <div className="flex-1">
-                    <p className="m-0 text-[15px] leading-relaxed text-[var(--text-primary)] break-words">
-                      {seg.text}
-                    </p>
-                  </div>
+                  <p className="flex-1 m-0 text-[15px] leading-relaxed text-[var(--text-primary)] break-words">
+                    {seg.text}
+                  </p>
                   <Badge tone="neutral">{formatLanguageLabel(seg.language)}</Badge>
                 </div>
               ))}
               {interimText ? (
-                <div className="flex items-start gap-3 px-2 py-1.5 rounded-md bg-[var(--brand-50)]">
-                  <span className="font-mono text-xs text-[var(--text-tertiary)] pt-0.5 shrink-0">
-                    ...
+                <div className="flex items-start gap-3 px-3.5 py-2.5 rounded-lg bg-[var(--bg-surface)] border border-dashed border-[var(--brand-500)]">
+                  <span className="font-mono text-[11px] text-[var(--brand-600)] pt-1 shrink-0">
+                    …
                   </span>
-                  <p className="m-0 text-[15px] leading-relaxed text-[var(--text-primary)] break-words">
+                  <p className="flex-1 m-0 text-[15px] leading-relaxed text-[var(--text-secondary)] break-words">
                     {interimText}
                   </p>
                 </div>
@@ -218,8 +248,9 @@ export function LiveStudio({
           )}
         </div>
 
+        {/* Save Bar */}
         <div className="mt-4 pt-4 border-t border-[var(--border-subtle)] flex flex-wrap items-center justify-between gap-3">
-          <div className="flex-1 min-w-[220px] max-w-[400px]">
+          <div className="flex-1 min-w-[200px]">
             <input
               type="text"
               className="input-base h-9"
@@ -230,7 +261,7 @@ export function LiveStudio({
             />
           </div>
 
-          <div className="flex items-center gap-2 flex-wrap">
+          <div className="flex items-center gap-2">
             <Button
               variant="ghost"
               size="sm"
@@ -254,8 +285,8 @@ export function LiveStudio({
               disabled={!fullText || createMutation.isPending}
               onClick={() => void handleSaveToHistory()}
             >
-              <Save size={15} strokeWidth={1.75} />
-              {createMutation.isPending ? 'Saving...' : 'Save Note'}
+              <Save size={14} strokeWidth={1.75} />
+              {createMutation.isPending ? 'Saving…' : 'Save Note'}
             </Button>
           </div>
         </div>
