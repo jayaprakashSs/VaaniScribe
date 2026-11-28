@@ -1,0 +1,20 @@
+{
+  "name": "vaaniscribe-realtime-stt",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Real-time multilingual Speech-to-Text web application powered by Gemini Live 3.1 / self-hosted Whisper, Node.js, PostgreSQL, and React.",
+  "scripts": {
+    "dev": "concurrently -n API,WEB -c blue,green \"npm --prefix server run dev\" \"npm --prefix client run dev\"",
+    "build": "npm --prefix client run build && npm --prefix server run build",
+    "start": "npm --prefix server run start",
+    "test": "npm --prefix server run test",
+    "lint": "npm --prefix server run typecheck && npm --prefix client run typecheck",
+    "db:generate": "npm --prefix server run db:generate",
+    "db:migrate": "npm --prefix server run db:migrate",
+    "db:deploy": "npm --prefix server run db:deploy",
+    "db:seed": "npm --prefix server run db:seed"
+  },
+  "devDependencies": {
+    "concurrently": "^9.1.0"
+  }
+}

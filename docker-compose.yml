@@ -1,0 +1,50 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgrespassword
+      POSTGRES_DB: vaaniscribe
+    ports:
+      - '5432:5432'
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U postgres -d vaaniscribe']
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    ports:
+      - '4000:4000'
+    environment:
+      NODE_ENV: production
+      PORT: 4000
+      DATABASE_URL: postgresql://postgres:postgrespassword@postgres:5432/vaaniscribe?schema=public
+      STT_PROVIDER: ${STT_PROVIDER:-auto}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      GEMINI_LIVE_MODEL: ${GEMINI_LIVE_MODEL:-gemini-3.1-flash-live-preview}
+      WHISPER_SERVER_URL: ${WHISPER_SERVER_URL:-}
+      TTS_SERVER_URL: ${TTS_SERVER_URL:-}
+
+  # Optional self-hosted open-source Whisper STT engine:
+  # Run with: docker compose --profile open-source-stt up
+  whisper:
+    image: fedirz/faster-whisper-server:latest-cpu
+    profiles: ['open-source-stt']
+    ports:
+      - '8000:8000'
+    environment:
+      WHISPER__MODEL: Systran/faster-whisper-small
+
+volumes:
+  pgdata:
