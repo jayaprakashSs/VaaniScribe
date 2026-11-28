@@ -1,5 +1,6 @@
 import { AudioLines, Moon, Sun } from 'lucide-react';
 import { useEffect, useState } from 'react';
+import { ErrorBoundary } from './components/ui/ErrorBoundary';
 import { Badge, Button } from './components/ui/Primitives';
 import { ToastProvider } from './components/ui/Toast';
 import { useHealthReadyQuery } from './features/history/api/transcriptions.api';
@@ -89,9 +90,11 @@ function DashboardContent() {
 
 export function App() {
   return (
-    <ToastProvider>
-      <DashboardContent />
-    </ToastProvider>
+    <ErrorBoundary>
+      <ToastProvider>
+        <DashboardContent />
+      </ToastProvider>
+    </ErrorBoundary>
   );
 }
 
