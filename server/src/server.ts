@@ -4,6 +4,7 @@ import { env } from './config/env.js';
 import { logger } from './lib/logger.js';
 import { disconnectPrisma, getPrismaClient } from './lib/prisma.js';
 import { attachSttWebSocketServer } from './modules/stt/stt.ws.js';
+import { buildDemoSeedRecords } from './modules/transcriptions/demo-seed.js';
 import { InMemoryTranscriptionRepository } from './modules/transcriptions/transcriptions.memory-repo.js';
 import {
   type ITranscriptionRepository,
@@ -15,8 +16,8 @@ async function bootstrap(): Promise<void> {
   let databaseMode: 'postgresql' | 'in-memory' = 'postgresql';
 
   if (env.ALLOW_IN_MEMORY_DB && !env.DATABASE_URL) {
-    logger.warn('ALLOW_IN_MEMORY_DB=true without DATABASE_URL; using in-memory repository');
-    repository = new InMemoryTranscriptionRepository();
+    logger.warn('ALLOW_IN_MEMORY_DB=true without DATABASE_URL; using in-memory repository with demo notes');
+    repository = new InMemoryTranscriptionRepository(buildDemoSeedRecords());
     databaseMode = 'in-memory';
   } else {
     const prisma = getPrismaClient();
@@ -30,9 +31,9 @@ async function bootstrap(): Promise<void> {
       if (env.ALLOW_IN_MEMORY_DB) {
         logger.warn(
           { error },
-          'PostgreSQL unreachable and ALLOW_IN_MEMORY_DB=true; falling back to in-memory repository',
+          'PostgreSQL unreachable and ALLOW_IN_MEMORY_DB=true; falling back to in-memory repository with demo notes',
         );
-        repository = new InMemoryTranscriptionRepository();
+        repository = new InMemoryTranscriptionRepository(buildDemoSeedRecords());
         databaseMode = 'in-memory';
       } else {
         throw error;
