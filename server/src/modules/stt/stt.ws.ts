@@ -32,6 +32,7 @@ export function attachSttWebSocketServer(httpServer: HttpServer): WebSocketServe
 
   wss.on('connection', (socket: WebSocket) => {
     let sttSession: ISttSession | null = null;
+    let closeTimer: NodeJS.Timeout | null = null;
 
     const sendEvent = (event: SttServerEvent): void => {
       if (socket.readyState === WebSocket.OPEN) {
@@ -66,7 +67,12 @@ export function attachSttWebSocketServer(httpServer: HttpServer): WebSocketServe
 
       const msg = parsed.data;
       if (msg.type === 'start') {
+        if (closeTimer) {
+          clearTimeout(closeTimer);
+          closeTimer = null;
+        }
         sttSession?.close();
+        logger.info({ languageHint: msg.languageHint }, 'Client started STT WebSocket session');
         sttSession = createSttSession(
           { languageHint: msg.languageHint, provider: msg.provider },
           sendEvent,
@@ -90,19 +96,34 @@ export function attachSttWebSocketServer(httpServer: HttpServer): WebSocketServe
       }
 
       if (msg.type === 'stop') {
-        sttSession?.flush();
-        sttSession?.close();
+        const sessionToClose = sttSession;
         sttSession = null;
+        if (sessionToClose) {
+          sessionToClose.flush();
+          // Give upstream STT (e.g. Gemini Live) a brief window after audioStreamEnd to emit final tokens
+          closeTimer = setTimeout(() => {
+            sessionToClose.close();
+            closeTimer = null;
+          }, 900);
+        }
       }
     });
 
     socket.on('close', () => {
+      if (closeTimer) {
+        clearTimeout(closeTimer);
+        closeTimer = null;
+      }
       sttSession?.close();
       sttSession = null;
     });
 
     socket.on('error', (error) => {
       logger.warn({ error }, 'Client WebSocket error');
+      if (closeTimer) {
+        clearTimeout(closeTimer);
+        closeTimer = null;
+      }
       sttSession?.close();
       sttSession = null;
     });

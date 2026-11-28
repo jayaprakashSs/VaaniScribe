@@ -70,6 +70,7 @@ export function useLiveTranscription() {
   const timerRef = useRef<number | null>(null);
   const meterTimerRef = useRef<number | null>(null);
   const startedAtRef = useRef<number>(0);
+  const interimTextRef = useRef<string>('');
   const shouldKeepBrowserListeningRef = useRef<boolean>(false);
 
   const stopTimers = useCallback(() => {
@@ -277,6 +278,7 @@ export function useLiveTranscription() {
 
           if (msg.type === 'transcript' && msg.text) {
             if (msg.isFinal) {
+              interimTextRef.current = '';
               setInterimText('');
               setSegments((prev) => [
                 ...prev,
@@ -289,6 +291,7 @@ export function useLiveTranscription() {
                 },
               ]);
             } else {
+              interimTextRef.current = msg.text;
               setInterimText(msg.text);
             }
           }
@@ -314,25 +317,66 @@ export function useLiveTranscription() {
   );
 
   const stop = useCallback(async () => {
-    if (interimText.trim()) {
+    shouldKeepBrowserListeningRef.current = false;
+    stopTimers();
+
+    if (recognitionRef.current) {
+      try {
+        recognitionRef.current.onend = null;
+        recognitionRef.current.stop();
+      } catch {
+        // Ignore stop errors if already ended
+      }
+      recognitionRef.current = null;
+    }
+
+    if (captureRef.current) {
+      await captureRef.current.stop();
+      captureRef.current = null;
+    }
+
+    // Signal end-of-audio first and allow up to 950ms for final server transcripts before closing WS
+    if (wsRef.current && wsRef.current.readyState === WebSocket.OPEN) {
+      const wsToClose = wsRef.current;
+      wsToClose.send(JSON.stringify({ type: 'stop' }));
+      await new Promise<void>((resolve) => {
+        const timeout = window.setTimeout(resolve, 950);
+        const origClose = wsToClose.onclose;
+        wsToClose.onclose = (ev) => {
+          window.clearTimeout(timeout);
+          if (origClose) origClose.call(wsToClose, ev);
+          resolve();
+        };
+      });
+      if (wsRef.current === wsToClose) {
+        wsToClose.close();
+        wsRef.current = null;
+      }
+    } else {
+      await cleanupResources();
+    }
+
+    const pending = interimTextRef.current.trim();
+    if (pending) {
+      interimTextRef.current = '';
+      setInterimText('');
       setSegments((prev) => [
         ...prev,
         {
           id: `seg-${Date.now()}-final`,
-          text: interimText.trim(),
+          text: pending,
           language: 'multilingual',
           timestampMs: Date.now() - startedAtRef.current,
           isFinal: true,
         },
       ]);
-      setInterimText('');
     }
-    await cleanupResources();
     setLiveState('idle');
     setStatusMessage('Recording stopped');
-  }, [cleanupResources, interimText]);
+  }, [cleanupResources, stopTimers]);
 
   const clear = useCallback(() => {
+    interimTextRef.current = '';
     setSegments([]);
     setInterimText('');
     setElapsedSeconds(0);

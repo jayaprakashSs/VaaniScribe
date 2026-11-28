@@ -1,4 +1,11 @@
-import { GoogleGenAI, Modality, type LiveServerMessage, type Session } from '@google/genai';
+import {
+  EndSensitivity,
+  GoogleGenAI,
+  type LiveServerMessage,
+  Modality,
+  type Session,
+  StartSensitivity,
+} from '@google/genai';
 import { logger } from '../../lib/logger.js';
 import { detectLanguagesFromText } from '../../lib/text-metrics.js';
 import type { ISttSession, SttServerEvent, SttSessionConfig } from './stt.types.js';
@@ -6,7 +13,7 @@ import type { ISttSession, SttServerEvent, SttSessionConfig } from './stt.types.
 function buildLanguageInstruction(hint: SttSessionConfig['languageHint']): string {
   switch (hint) {
     case 'hi-IN':
-      return 'The user is speaking primarily in Hindi (hi-IN).';
+      return 'The user is speaking primarily in Hindi (hi-IN). Transcribe Hindi in Devanagari or natural script.';
     case 'en-IN':
       return 'The user is speaking primarily in Indian English (en-IN).';
     case 'en-US':
@@ -26,6 +33,7 @@ export class GeminiLiveSttSession implements ISttSession {
   private pendingAudioQueue: string[] = [];
   private currentUtterance = '';
   private utteranceStartedAtMs = 0;
+  private audioChunkCount = 0;
   private readonly sessionStartedAt = Date.now();
 
   constructor(
@@ -55,11 +63,20 @@ export class GeminiLiveSttSession implements ISttSession {
         config: {
           responseModalities: [Modality.AUDIO],
           inputAudioTranscription: {},
-          systemInstruction: `You are a silent real-time multilingual transcription listener. Never reply with spoken audio unless directly addressed; listen silently so input audio transcription accurately captures the user. ${langNote}`,
+          realtimeInputConfig: {
+            automaticActivityDetection: {
+              startOfSpeechSensitivity: StartSensitivity.START_SENSITIVITY_HIGH,
+              endOfSpeechSensitivity: EndSensitivity.END_SENSITIVITY_HIGH,
+              silenceDurationMs: 300,
+              prefixPaddingMs: 200,
+            },
+          },
+          systemInstruction: `You are a silent real-time multilingual transcription listener. Do not speak unless directly addressed; listen silently so input audio transcription accurately captures the user. ${langNote}`,
         },
         callbacks: {
           onopen: () => {
             if (this.isClosed) return;
+            logger.info({ model: this.model }, 'Gemini Live upstream connected');
             this.emit({
               type: 'status',
               state: 'ready',
@@ -84,7 +101,10 @@ export class GeminiLiveSttSession implements ISttSession {
             }
           },
           onclose: (event: { code?: number; reason?: string }) => {
-            logger.info({ code: event.code, reason: event.reason }, 'Gemini Live session closed');
+            logger.info(
+              { code: event.code, reason: event.reason, audioChunks: this.audioChunkCount },
+              'Gemini Live session closed',
+            );
             this.flushPendingUtterance();
             if (!this.isClosed) {
               this.isClosed = true;
@@ -138,6 +158,10 @@ export class GeminiLiveSttSession implements ISttSession {
       const trimmed = this.currentUtterance.trim();
 
       if (trimmed) {
+        logger.debug(
+          { length: trimmed.length, finished: Boolean(inputTx.finished) },
+          'Gemini inputTranscription received',
+        );
         const langs = detectLanguagesFromText(trimmed);
         this.emit({
           type: 'transcript',
@@ -153,7 +177,7 @@ export class GeminiLiveSttSession implements ISttSession {
       }
     }
 
-    if (content.turnComplete && this.currentUtterance.trim()) {
+    if ((content.turnComplete || content.generationComplete) && this.currentUtterance.trim()) {
       this.flushPendingUtterance();
     }
   }
@@ -174,6 +198,17 @@ export class GeminiLiveSttSession implements ISttSession {
 
   private forwardChunk(pcm16Base64: string): void {
     if (!this.session || this.isClosed) return;
+    this.audioChunkCount += 1;
+    if (this.audioChunkCount === 1) {
+      const buf = Buffer.from(pcm16Base64, 'base64');
+      const sampleCount = Math.floor(buf.length / 2);
+      let peak = 0;
+      for (let i = 0; i < sampleCount; i++) {
+        const v = Math.abs(buf.readInt16LE(i * 2));
+        if (v > peak) peak = v;
+      }
+      logger.info({ bytes: buf.length, peakSample: peak }, 'First PCM16 audio chunk forwarded');
+    }
     this.session.sendRealtimeInput({
       audio: {
         data: pcm16Base64,
@@ -185,7 +220,6 @@ export class GeminiLiveSttSession implements ISttSession {
   sendPcmAudio(pcm16Base64: string): void {
     if (this.isClosed) return;
     if (!this.session) {
-      // Bound pre-connect queue to ~3s of chunks to avoid memory bloat
       if (this.pendingAudioQueue.length < 30) {
         this.pendingAudioQueue.push(pcm16Base64);
       }
@@ -195,10 +229,10 @@ export class GeminiLiveSttSession implements ISttSession {
   }
 
   flush(): void {
-    this.flushPendingUtterance();
     if (this.session && !this.isClosed) {
       this.session.sendRealtimeInput({ audioStreamEnd: true });
     }
+    this.flushPendingUtterance();
   }
 
   close(): void {
