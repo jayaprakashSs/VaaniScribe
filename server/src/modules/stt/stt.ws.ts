@@ -30,7 +30,29 @@ export function attachSttWebSocketServer(httpServer: HttpServer): WebSocketServe
     maxPayload: 1024 * 1024,
   });
 
+  const aliveSockets = new WeakMap<WebSocket, boolean>();
+  const heartbeatInterval = setInterval(() => {
+    for (const client of wss.clients) {
+      if (aliveSockets.get(client) === false) {
+        client.terminate();
+        continue;
+      }
+      aliveSockets.set(client, false);
+      client.ping();
+    }
+  }, 30_000);
+  heartbeatInterval.unref();
+
+  wss.on('close', () => {
+    clearInterval(heartbeatInterval);
+  });
+
   wss.on('connection', (socket: WebSocket) => {
+    aliveSockets.set(socket, true);
+    socket.on('pong', () => {
+      aliveSockets.set(socket, true);
+    });
+
     let sttSession: ISttSession | null = null;
     let closeTimer: NodeJS.Timeout | null = null;
 
