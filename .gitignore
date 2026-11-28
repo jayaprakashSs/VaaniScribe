@@ -8,3 +8,4 @@ coverage
 server/prisma/*.db
 client/dist
 server/dist
+.playwright-mcp
