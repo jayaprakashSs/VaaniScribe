@@ -23,6 +23,8 @@ export function createTranscriptionsRouter(controller: TranscriptionsController)
     asyncHandler(controller.list),
   );
 
+  router.get('/stats', asyncHandler(controller.getStats));
+
   router.get(
     '/:id',
     validateParams(idParamSchema),

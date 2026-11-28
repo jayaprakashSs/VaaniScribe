@@ -23,6 +23,14 @@ export class TranscriptionsController {
     });
   };
 
+  getStats = async (_req: Request, res: Response): Promise<void> => {
+    const stats = await this.service.getStats();
+    res.status(200).json({
+      success: true,
+      data: stats,
+    });
+  };
+
   getById = async (_req: Request, res: Response): Promise<void> => {
     const { id } = res.locals['validatedParams'] as { id: string };
     const record = await this.service.getById(id);

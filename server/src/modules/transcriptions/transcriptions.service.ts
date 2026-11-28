@@ -19,6 +19,10 @@ export class TranscriptionsService {
     return this.repository.list(query);
   }
 
+  async getStats() {
+    return this.repository.getStats();
+  }
+
   async getById(id: string): Promise<TranscriptionRecord> {
     const record = await this.repository.findById(id);
     if (!record) {
