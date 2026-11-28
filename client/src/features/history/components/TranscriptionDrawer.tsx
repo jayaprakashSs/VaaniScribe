@@ -173,15 +173,7 @@ export function TranscriptionDrawer({
         title="Edit Note"
         variant="drawer"
         footer={
-          <div
-            style={{
-              width: '100%',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'space-between',
-              gap: 8,
-            }}
-          >
+          <div className="w-full flex items-center justify-between gap-2">
             <Button
               variant="danger-outline"
               size="sm"
@@ -190,7 +182,7 @@ export function TranscriptionDrawer({
               <Trash2 size={14} strokeWidth={1.75} />
               Delete
             </Button>
-            <div style={{ display: 'flex', gap: 8 }}>
+            <div className="flex gap-2">
               <Button
                 variant="secondary"
                 onClick={() => {
@@ -214,37 +206,18 @@ export function TranscriptionDrawer({
       >
         {record ? (
           <>
-            <div
-              style={{
-                display: 'flex',
-                flexWrap: 'wrap',
-                alignItems: 'center',
-                gap: 8,
-                paddingBottom: 12,
-                borderBottom: '1px solid var(--border-subtle)',
-              }}
-            >
+            <div className="flex flex-wrap items-center gap-2 pb-3 border-b border-[var(--border-subtle)]">
               {record.detectedLanguages.map((lang) => (
                 <Badge key={lang} tone="brand">
                   {formatLanguageLabel(lang)}
                 </Badge>
               ))}
-              <span className="tabular-nums" style={{ fontSize: 12, color: 'var(--text-secondary)' }}>
+              <span className="tabular-nums text-xs text-[var(--text-secondary)]">
                 {formatDuration(record.durationSeconds)} · {formatAbsoluteTime(record.createdAt)}
               </span>
             </div>
 
-            <div
-              style={{
-                display: 'flex',
-                flexWrap: 'wrap',
-                alignItems: 'center',
-                gap: 8,
-                padding: 12,
-                borderRadius: 'var(--radius-sm)',
-                backgroundColor: 'var(--bg-muted)',
-              }}
-            >
+            <div className="flex flex-wrap items-center gap-2 p-3 rounded-md bg-[var(--bg-muted)]">
               <Button
                 variant={isSpeaking ? 'danger' : 'secondary'}
                 size="sm"
@@ -264,8 +237,7 @@ export function TranscriptionDrawer({
               </Button>
 
               <select
-                className="select"
-                style={{ width: 92, height: 32, fontSize: 13 }}
+                className="input-base w-24 h-8 text-[13px] py-1"
                 value={speechRate}
                 onChange={(e) => setSpeechRate(Number(e.target.value))}
                 aria-label="Speed"
@@ -294,26 +266,26 @@ export function TranscriptionDrawer({
               </Button>
             </div>
 
-            <div className="field">
-              <label htmlFor="drawer-title" className="field-label">
+            <div className="flex flex-col gap-1.5">
+              <label htmlFor="drawer-title" className="text-[13px] font-medium">
                 Title
               </label>
               <input
                 id="drawer-title"
-                className="input"
+                className="input-base h-9"
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
                 maxLength={200}
               />
             </div>
 
-            <div className="field">
-              <label htmlFor="drawer-language" className="field-label">
+            <div className="flex flex-col gap-1.5">
+              <label htmlFor="drawer-language" className="text-[13px] font-medium">
                 Language
               </label>
               <select
                 id="drawer-language"
-                className="select"
+                className="input-base h-9"
                 value={primaryLanguage}
                 onChange={(e) => setPrimaryLanguage(e.target.value)}
               >
@@ -324,27 +296,26 @@ export function TranscriptionDrawer({
               </select>
             </div>
 
-            <div className="field">
-              <label htmlFor="drawer-content" className="field-label">
+            <div className="flex flex-col gap-1.5">
+              <label htmlFor="drawer-content" className="text-[13px] font-medium">
                 Text
               </label>
               <textarea
                 id="drawer-content"
-                className="textarea"
-                style={{ minHeight: 180 }}
+                className="input-base min-h-[180px] resize-y leading-relaxed"
                 value={content}
                 onChange={(e) => setContent(e.target.value)}
               />
             </div>
 
-            <div className="field">
-              <label htmlFor="drawer-notes" className="field-label">
-                Extra Notes <span className="field-hint">(optional)</span>
+            <div className="flex flex-col gap-1.5">
+              <label htmlFor="drawer-notes" className="text-[13px] font-medium">
+                Extra Notes{' '}
+                <span className="text-xs font-normal text-[var(--text-secondary)]">(optional)</span>
               </label>
               <textarea
                 id="drawer-notes"
-                className="textarea"
-                style={{ minHeight: 72 }}
+                className="input-base min-h-[72px] resize-y leading-relaxed"
                 value={notes}
                 onChange={(e) => setNotes(e.target.value)}
                 placeholder="Add any extra details..."

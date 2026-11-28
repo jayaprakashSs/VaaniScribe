@@ -110,25 +110,32 @@ export function HistoryTable({ serverTtsAvailable }: { serverTtsAvailable: boole
     <>
       <StatsBar stats={meta?.stats} />
 
-      <section className="surface-card" aria-labelledby="history-heading">
-        <div className="card-header">
-          <div className="card-title-group">
-            <h2 id="history-heading" className="card-title">
+      <section
+        className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-lg"
+        aria-labelledby="history-heading"
+      >
+        <div className="px-5 py-4 border-b border-[var(--border-subtle)] flex items-center justify-between gap-4 flex-wrap">
+          <div className="flex flex-col gap-0.5">
+            <h2 id="history-heading" className="m-0 text-base font-semibold tracking-tight">
               Saved Notes
             </h2>
-            <p className="card-subtitle">
+            <p className="m-0 text-[13px] text-[var(--text-secondary)]">
               Click any note to read, edit, listen, or download.
             </p>
           </div>
         </div>
 
-        <div className="toolbar">
-          <div className="toolbar-filters">
-            <div className="search-wrap">
-              <Search size={15} className="search-icon" strokeWidth={1.75} />
+        <div className="px-5 py-4 border-b border-[var(--border-subtle)] flex flex-wrap items-center justify-between gap-3">
+          <div className="flex flex-wrap items-center gap-2 flex-1">
+            <div className="relative min-w-[220px] max-w-[340px] flex-1">
+              <Search
+                size={15}
+                className="absolute left-2.5 top-1/2 -translate-y-1/2 text-[var(--text-tertiary)] pointer-events-none"
+                strokeWidth={1.75}
+              />
               <input
                 type="search"
-                className="input search-input"
+                className="input-base h-9 pl-8"
                 value={searchInput}
                 onChange={(e) => {
                   const val = e.target.value;
@@ -141,8 +148,7 @@ export function HistoryTable({ serverTtsAvailable }: { serverTtsAvailable: boole
             </div>
 
             <select
-              className="select"
-              style={{ width: 165 }}
+              className="input-base h-9 w-[165px]"
               value={params.language}
               onChange={(e) =>
                 setParams((prev) => ({ ...prev, language: e.target.value, page: 1 }))
@@ -156,8 +162,7 @@ export function HistoryTable({ serverTtsAvailable }: { serverTtsAvailable: boole
             </select>
 
             <select
-              className="select"
-              style={{ width: 160 }}
+              className="input-base h-9 w-[160px]"
               value={`${params.sortBy}:${params.sortOrder}`}
               onChange={(e) => {
                 const [sortBy, sortOrder] = e.target.value.split(':') as [
@@ -177,11 +182,9 @@ export function HistoryTable({ serverTtsAvailable }: { serverTtsAvailable: boole
         </div>
 
         {selectedIds.length > 0 ? (
-          <div className="bulk-bar">
-            <span style={{ fontSize: 13, fontWeight: 500 }}>
-              {selectedIds.length} selected
-            </span>
-            <div style={{ display: 'flex', gap: 8 }}>
+          <div className="flex items-center justify-between gap-3 px-5 py-2.5 bg-[var(--brand-50)] border-b border-[var(--border-subtle)]">
+            <span className="text-[13px] font-medium">{selectedIds.length} selected</span>
+            <div className="flex gap-2">
               <Button variant="ghost" size="sm" onClick={() => setSelectedIds([])}>
                 Cancel
               </Button>
@@ -194,8 +197,11 @@ export function HistoryTable({ serverTtsAvailable }: { serverTtsAvailable: boole
         ) : null}
 
         {query.isError ? (
-          <div style={{ padding: 20 }}>
-            <div className="alert alert-error" role="alert">
+          <div className="p-5">
+            <div
+              className="px-4 py-3 rounded-md border border-[var(--danger-600)] bg-[var(--danger-50)] text-[var(--danger-600)] flex items-start justify-between gap-3 text-sm"
+              role="alert"
+            >
               <span>
                 Could not load saved notes:{' '}
                 {query.error instanceof Error ? query.error.message : 'Unknown error'}
@@ -236,11 +242,14 @@ export function HistoryTable({ serverTtsAvailable }: { serverTtsAvailable: boole
             }
           />
         ) : (
-          <div className="table-scroll">
-            <table className="data-table">
+          <div className="w-full overflow-x-auto">
+            <table className="w-full border-collapse text-left">
               <thead>
                 <tr>
-                  <th scope="col" style={{ width: 36 }}>
+                  <th
+                    scope="col"
+                    className="w-9 px-4 py-2.5 text-xs font-semibold text-[var(--text-secondary)] bg-[var(--bg-muted)] border-b border-[var(--border-subtle)]"
+                  >
                     <input
                       type="checkbox"
                       checked={allOnPageSelected}
@@ -248,21 +257,45 @@ export function HistoryTable({ serverTtsAvailable }: { serverTtsAvailable: boole
                       aria-label="Select all notes on this page"
                     />
                   </th>
-                  <th scope="col">Note</th>
-                  <th scope="col">Language</th>
-                  <th scope="col" className="num-col">
+                  <th
+                    scope="col"
+                    className="px-4 py-2.5 text-xs font-semibold text-[var(--text-secondary)] bg-[var(--bg-muted)] border-b border-[var(--border-subtle)] whitespace-nowrap"
+                  >
+                    Note
+                  </th>
+                  <th
+                    scope="col"
+                    className="px-4 py-2.5 text-xs font-semibold text-[var(--text-secondary)] bg-[var(--bg-muted)] border-b border-[var(--border-subtle)] whitespace-nowrap"
+                  >
+                    Language
+                  </th>
+                  <th
+                    scope="col"
+                    className="px-4 py-2.5 text-xs font-semibold text-[var(--text-secondary)] bg-[var(--bg-muted)] border-b border-[var(--border-subtle)] whitespace-nowrap text-right"
+                  >
                     Length
                   </th>
-                  <th scope="col">Saved</th>
-                  <th scope="col" className="num-col">
+                  <th
+                    scope="col"
+                    className="px-4 py-2.5 text-xs font-semibold text-[var(--text-secondary)] bg-[var(--bg-muted)] border-b border-[var(--border-subtle)] whitespace-nowrap"
+                  >
+                    Saved
+                  </th>
+                  <th
+                    scope="col"
+                    className="px-4 py-2.5 text-xs font-semibold text-[var(--text-secondary)] bg-[var(--bg-muted)] border-b border-[var(--border-subtle)] whitespace-nowrap text-right"
+                  >
                     Actions
                   </th>
                 </tr>
               </thead>
               <tbody>
                 {items.map((row) => (
-                  <tr key={row.id}>
-                    <td>
+                  <tr
+                    key={row.id}
+                    className="transition-colors hover:bg-[var(--bg-hover)] border-b border-[var(--border-subtle)] last:border-b-0"
+                  >
+                    <td className="px-4 py-3 align-top">
                       <input
                         type="checkbox"
                         checked={selectedIds.includes(row.id)}
@@ -270,18 +303,20 @@ export function HistoryTable({ serverTtsAvailable }: { serverTtsAvailable: boole
                         aria-label={`Select ${row.title}`}
                       />
                     </td>
-                    <td>
+                    <td className="px-4 py-3 text-sm align-top">
                       <button
                         type="button"
-                        className="row-title-btn"
+                        className="bg-transparent border-0 p-0 text-left font-semibold text-[var(--text-primary)] cursor-pointer hover:text-[var(--brand-600)] hover:underline"
                         onClick={() => setActiveRecord(row)}
                       >
                         {row.title}
                       </button>
-                      <p className="row-snippet">{row.content}</p>
+                      <p className="mt-1 mb-0 text-[13px] text-[var(--text-secondary)] max-w-[520px] line-clamp-2">
+                        {row.content}
+                      </p>
                     </td>
-                    <td>
-                      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 4 }}>
+                    <td className="px-4 py-3 align-top">
+                      <div className="flex flex-wrap gap-1">
                         {(row.detectedLanguages.length > 0
                           ? row.detectedLanguages
                           : [row.primaryLanguage]
@@ -292,15 +327,17 @@ export function HistoryTable({ serverTtsAvailable }: { serverTtsAvailable: boole
                         ))}
                       </div>
                     </td>
-                    <td className="num-col">{formatDuration(row.durationSeconds)}</td>
+                    <td className="px-4 py-3 text-sm align-top text-right tabular-nums whitespace-nowrap">
+                      {formatDuration(row.durationSeconds)}
+                    </td>
                     <td
                       title={formatAbsoluteTime(row.createdAt)}
-                      style={{ color: 'var(--text-secondary)', whiteSpace: 'nowrap' }}
+                      className="px-4 py-3 text-sm align-top text-[var(--text-secondary)] whitespace-nowrap"
                     >
                       {formatRelativeTime(row.createdAt)}
                     </td>
-                    <td>
-                      <div className="row-actions">
+                    <td className="px-4 py-3 align-top">
+                      <div className="flex items-center justify-end gap-1">
                         <Button
                           variant="ghost"
                           size="sm"
@@ -341,12 +378,12 @@ export function HistoryTable({ serverTtsAvailable }: { serverTtsAvailable: boole
         )}
 
         {meta && meta.total > 0 ? (
-          <div className="pagination-bar">
+          <div className="flex items-center justify-between px-5 py-3 border-t border-[var(--border-subtle)] text-[13px] text-[var(--text-secondary)] flex-wrap gap-3">
             <span className="tabular-nums">
               Showing {(meta.page - 1) * meta.pageSize + 1} to{' '}
               {Math.min(meta.page * meta.pageSize, meta.total)} of {formatNumber(meta.total)}
             </span>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+            <div className="flex items-center gap-2">
               <Button
                 variant="secondary"
                 size="sm"

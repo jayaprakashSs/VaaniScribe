@@ -6,28 +6,16 @@ export function AudioMeter({
   active: boolean;
 }) {
   return (
-    <div
-      aria-hidden="true"
-      style={{
-        display: 'flex',
-        alignItems: 'center',
-        gap: 3,
-        height: 24,
-        padding: '0 4px',
-      }}
-    >
+    <div aria-hidden="true" className="flex items-center gap-[3px] h-6 px-1">
       {levels.map((level, idx) => {
         const clamped = active ? Math.max(0.14, Math.min(1, level)) : 0.14;
         return (
           <span
             key={idx}
-            style={{
-              width: 3,
-              height: `${Math.round(clamped * 22)}px`,
-              borderRadius: 2,
-              backgroundColor: active ? 'var(--brand-600)' : 'var(--border-strong)',
-              transition: 'height 80ms ease',
-            }}
+            className={`w-[3px] rounded-sm transition-[height] duration-75 ${
+              active ? 'bg-[var(--brand-600)]' : 'bg-[var(--border-strong)]'
+            }`}
+            style={{ height: `${Math.round(clamped * 22)}px` }}
           />
         );
       })}

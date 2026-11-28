@@ -8,23 +8,32 @@ export function StatsBar({ stats }: { stats: TranscriptionStats | undefined }) {
 
   return (
     <section
-      className="kpi-grid"
-      style={{ gridTemplateColumns: 'repeat(3, minmax(0, 1fr))' }}
+      className="grid grid-cols-1 sm:grid-cols-3 gap-4"
       aria-label="Summary"
     >
-      <div className="kpi-card">
-        <span className="kpi-label">Saved Notes</span>
-        <span className="kpi-value tabular-nums">{formatNumber(totalCount)}</span>
+      <div className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-lg px-5 py-4 flex flex-col gap-1">
+        <span className="text-xs font-medium uppercase tracking-wider text-[var(--text-secondary)]">
+          Saved Notes
+        </span>
+        <span className="tabular-nums text-2xl font-semibold tracking-tight leading-tight text-[var(--text-primary)]">
+          {formatNumber(totalCount)}
+        </span>
       </div>
 
-      <div className="kpi-card">
-        <span className="kpi-label">Total Time</span>
-        <span className="kpi-value tabular-nums">{formatTotalDuration(totalDuration)}</span>
+      <div className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-lg px-5 py-4 flex flex-col gap-1">
+        <span className="text-xs font-medium uppercase tracking-wider text-[var(--text-secondary)]">
+          Total Time
+        </span>
+        <span className="tabular-nums text-2xl font-semibold tracking-tight leading-tight text-[var(--text-primary)]">
+          {formatTotalDuration(totalDuration)}
+        </span>
       </div>
 
-      <div className="kpi-card">
-        <span className="kpi-label">Languages</span>
-        <span className="kpi-value tabular-nums" style={{ fontSize: 18, paddingTop: 4 }}>
+      <div className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-lg px-5 py-4 flex flex-col gap-1">
+        <span className="text-xs font-medium uppercase tracking-wider text-[var(--text-secondary)]">
+          Languages
+        </span>
+        <span className="tabular-nums text-lg font-semibold tracking-tight pt-1 text-[var(--text-primary)]">
           {languages.length > 0
             ? languages.map(formatLanguageLabel).join(', ')
             : 'None yet'}

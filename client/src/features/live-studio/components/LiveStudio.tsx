@@ -80,21 +80,24 @@ export function LiveStudio({
   };
 
   return (
-    <section className="surface-card" aria-labelledby="live-studio-heading">
-      <div className="card-header">
-        <div className="card-title-group">
-          <h2 id="live-studio-heading" className="card-title">
+    <section
+      className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-lg"
+      aria-labelledby="live-studio-heading"
+    >
+      <div className="px-5 py-4 border-b border-[var(--border-subtle)] flex items-center justify-between gap-4 flex-wrap">
+        <div className="flex flex-col gap-0.5">
+          <h2 id="live-studio-heading" className="m-0 text-base font-semibold tracking-tight">
             Voice to Text
           </h2>
-          <p className="card-subtitle">
+          <p className="m-0 text-[13px] text-[var(--text-secondary)]">
             Press Start Speaking and talk in Hindi, English, or a mix of both.
           </p>
         </div>
 
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+        <div className="flex items-center gap-2 flex-wrap">
           {liveState === 'listening' ? (
             <Badge tone="danger">
-              <span className="live-dot recording" />
+              <span className="w-2 h-2 rounded-full bg-[var(--danger-600)] animate-pulse" />
               Listening
             </Badge>
           ) : liveState === 'connecting' ? (
@@ -108,9 +111,9 @@ export function LiveStudio({
         </div>
       </div>
 
-      <div className="card-body">
-        <div className="studio-controls">
-          <div className="studio-left">
+      <div className="p-5">
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <div className="flex flex-wrap items-center gap-3">
             <Button
               variant={isListening ? 'danger' : 'primary'}
               onClick={() => void handleToggle()}
@@ -128,19 +131,19 @@ export function LiveStudio({
               )}
             </Button>
 
-            <div className="meter-box">
+            <div className="flex items-center gap-3 px-3 py-1.5 rounded-md bg-[var(--bg-muted)] border border-[var(--border-subtle)]">
               <AudioMeter levels={levels} active={liveState === 'listening'} />
-              <span className="tabular-nums" style={{ fontSize: 13, fontWeight: 500 }}>
+              <span className="tabular-nums text-[13px] font-medium">
                 {formatDuration(elapsedSeconds)}
               </span>
             </div>
           </div>
 
-          <div className="studio-right">
-            <div style={{ minWidth: 170 }}>
+          <div className="flex flex-wrap items-center gap-3">
+            <div className="min-w-[170px]">
               <select
                 id="language-mode"
-                className="select"
+                className="input-base h-9"
                 value={languageHint}
                 disabled={isListening}
                 onChange={(e) => setLanguageHint(e.target.value as LanguageHint)}
@@ -154,10 +157,10 @@ export function LiveStudio({
               </select>
             </div>
 
-            <div style={{ minWidth: 165 }}>
+            <div className="min-w-[165px]">
               <select
                 id="stt-engine"
-                className="select"
+                className="input-base h-9"
                 value={engine}
                 disabled={isListening}
                 onChange={(e) => setEngine(e.target.value as EnginePreference)}
@@ -171,7 +174,10 @@ export function LiveStudio({
         </div>
 
         {errorMessage ? (
-          <div className="alert alert-error" style={{ marginTop: 14 }} role="alert">
+          <div
+            className="mt-3.5 px-4 py-3 rounded-md border border-[var(--danger-600)] bg-[var(--danger-50)] text-[var(--danger-600)] flex items-start justify-between gap-3 text-sm"
+            role="alert"
+          >
             <span>{errorMessage}</span>
             {engine === 'server' ? (
               <Button
@@ -188,38 +194,50 @@ export function LiveStudio({
           </div>
         ) : null}
 
-        <div className="transcript-stage" aria-live="polite" aria-label="Live text output">
+        <div
+          className="mt-4 border border-[var(--border-subtle)] rounded-lg bg-[var(--bg-app)] min-h-[168px] max-h-[300px] overflow-y-auto p-4 flex flex-col gap-2.5"
+          aria-live="polite"
+          aria-label="Live text output"
+        >
           {segments.length === 0 && !interimText ? (
-            <p className="transcript-placeholder">
+            <p className="text-[var(--text-secondary)] text-sm my-auto">
               Your words will appear here as you speak. Example: &ldquo;Aaj ki meeting 4 PM par
               rakhte hain, please send the link.&rdquo;
             </p>
           ) : (
             <>
               {segments.map((seg) => (
-                <div key={seg.id} className="segment-row">
-                  <span className="segment-time">{formatDuration(seg.timestampMs / 1000)}</span>
-                  <div style={{ flex: 1 }}>
-                    <p className="segment-text">{seg.text}</p>
+                <div key={seg.id} className="flex items-start gap-3 px-2 py-1.5 rounded-md">
+                  <span className="font-mono text-xs text-[var(--text-tertiary)] pt-0.5 shrink-0">
+                    {formatDuration(seg.timestampMs / 1000)}
+                  </span>
+                  <div className="flex-1">
+                    <p className="m-0 text-[15px] leading-relaxed text-[var(--text-primary)] break-words">
+                      {seg.text}
+                    </p>
                   </div>
                   <Badge tone="neutral">{formatLanguageLabel(seg.language)}</Badge>
                 </div>
               ))}
               {interimText ? (
-                <div className="segment-row interim">
-                  <span className="segment-time">...</span>
-                  <p className="segment-text">{interimText}</p>
+                <div className="flex items-start gap-3 px-2 py-1.5 rounded-md bg-[var(--brand-50)]">
+                  <span className="font-mono text-xs text-[var(--text-tertiary)] pt-0.5 shrink-0">
+                    ...
+                  </span>
+                  <p className="m-0 text-[15px] leading-relaxed text-[var(--text-primary)] break-words">
+                    {interimText}
+                  </p>
                 </div>
               ) : null}
             </>
           )}
         </div>
 
-        <div className="studio-footer">
-          <div style={{ flex: 1, minWidth: 220, maxWidth: 400 }}>
+        <div className="mt-4 pt-4 border-t border-[var(--border-subtle)] flex flex-wrap items-center justify-between gap-3">
+          <div className="flex-1 min-w-[220px] max-w-[400px]">
             <input
               type="text"
-              className="input"
+              className="input-base h-9"
               value={titleInput}
               onChange={(e) => setTitleInput(e.target.value)}
               placeholder="Title for this note (optional)"
@@ -227,7 +245,7 @@ export function LiveStudio({
             />
           </div>
 
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+          <div className="flex items-center gap-2 flex-wrap">
             <Button
               variant="ghost"
               size="sm"

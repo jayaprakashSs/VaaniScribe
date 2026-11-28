@@ -72,15 +72,15 @@ export function ManualEntryModal({
       <form
         id="manual-transcription-form"
         onSubmit={(e) => void handleSubmit(e)}
-        style={{ display: 'flex', flexDirection: 'column', gap: 14 }}
+        className="flex flex-col gap-3.5"
       >
-        <div className="field">
-          <label htmlFor="manual-title" className="field-label">
-            Title <span className="field-hint">(optional)</span>
+        <div className="flex flex-col gap-1.5">
+          <label htmlFor="manual-title" className="text-[13px] font-medium">
+            Title <span className="text-xs font-normal text-[var(--text-secondary)]">(optional)</span>
           </label>
           <input
             id="manual-title"
-            className="input"
+            className="input-base h-9"
             value={title}
             onChange={(e) => setTitle(e.target.value)}
             placeholder="e.g., Morning Call"
@@ -88,13 +88,13 @@ export function ManualEntryModal({
           />
         </div>
 
-        <div className="field">
-          <label htmlFor="manual-language" className="field-label">
+        <div className="flex flex-col gap-1.5">
+          <label htmlFor="manual-language" className="text-[13px] font-medium">
             Language
           </label>
           <select
             id="manual-language"
-            className="select"
+            className="input-base h-9"
             value={primaryLanguage}
             onChange={(e) => setPrimaryLanguage(e.target.value)}
           >
@@ -105,28 +105,31 @@ export function ManualEntryModal({
           </select>
         </div>
 
-        <div className="field">
-          <label htmlFor="manual-content" className="field-label">
+        <div className="flex flex-col gap-1.5">
+          <label htmlFor="manual-content" className="text-[13px] font-medium">
             Text
           </label>
           <textarea
             id="manual-content"
-            className="textarea"
+            className="input-base min-h-[120px] resize-y leading-relaxed"
             value={content}
             onBlur={() => setTouchedContent(true)}
             onChange={(e) => setContent(e.target.value)}
             placeholder="Type or paste Hindi and English text here..."
           />
-          {contentError ? <span className="field-error">{contentError}</span> : null}
+          {contentError ? (
+            <span className="text-xs text-[var(--danger-600)]">{contentError}</span>
+          ) : null}
         </div>
 
-        <div className="field">
-          <label htmlFor="manual-notes" className="field-label">
-            Extra Notes <span className="field-hint">(optional)</span>
+        <div className="flex flex-col gap-1.5">
+          <label htmlFor="manual-notes" className="text-[13px] font-medium">
+            Extra Notes{' '}
+            <span className="text-xs font-normal text-[var(--text-secondary)]">(optional)</span>
           </label>
           <input
             id="manual-notes"
-            className="input"
+            className="input-base h-9"
             value={notes}
             onChange={(e) => setNotes(e.target.value)}
             placeholder="Optional reminder or context"

@@ -32,7 +32,7 @@ export function DeleteConfirmModal({
         </>
       }
     >
-      <p style={{ margin: 0, color: 'var(--text-secondary)', fontSize: 14 }}>{description}</p>
+      <p className="m-0 text-sm text-[var(--text-secondary)]">{description}</p>
     </Dialog>
   );
 }

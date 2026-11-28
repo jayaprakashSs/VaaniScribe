@@ -16,6 +16,12 @@ interface ToastContextValue {
 
 const ToastContext = createContext<ToastContextValue | null>(null);
 
+const TONE_BORDER: Record<ToastTone, string> = {
+  success: 'border-l-[3px] border-l-[var(--success-600)]',
+  error: 'border-l-[3px] border-l-[var(--danger-600)]',
+  info: 'border-l-[3px] border-l-[var(--info-600)]',
+};
+
 export function ToastProvider({ children }: { children: ReactNode }) {
   const [toasts, setToasts] = useState<ToastItem[]>([]);
 
@@ -37,9 +43,16 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   return (
     <ToastContext.Provider value={{ pushToast }}>
       {children}
-      <div className="toast-region" role="status" aria-live="polite">
+      <div
+        className="fixed right-4 top-4 sm:top-auto sm:bottom-5 sm:right-5 left-4 sm:left-auto z-50 flex flex-col gap-2 sm:max-w-sm"
+        role="status"
+        aria-live="polite"
+      >
         {toasts.map((toast) => (
-          <div key={toast.id} className={`toast toast-${toast.tone}`}>
+          <div
+            key={toast.id}
+            className={`flex items-center justify-between gap-3 rounded-lg border border-[var(--border-default)] bg-[var(--bg-surface)] px-3.5 py-3 text-[13px] shadow-md ${TONE_BORDER[toast.tone]}`}
+          >
             <span>{toast.message}</span>
             <Button
               variant="ghost"
