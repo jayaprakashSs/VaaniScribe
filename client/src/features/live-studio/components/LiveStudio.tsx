@@ -89,8 +89,8 @@ export function LiveStudio({
           <h2 id="live-studio-heading" className="m-0 text-base font-semibold tracking-tight">
             Voice to Text
           </h2>
-          <p className="m-0 text-[13px] text-[var(--text-secondary)]">
-            Press Start Speaking and talk in Hindi, English, or a mix of both.
+          <p className="m-0 text-[13px]" style={{ color: 'var(--text-secondary)' }}>
+            Speak in Hindi, English, or both — your words appear below automatically.
           </p>
         </div>
 
@@ -150,24 +150,10 @@ export function LiveStudio({
                 aria-label="Spoken language"
               >
                 <option value="multilingual">Hindi + English</option>
-                <option value="hi-IN">Hindi</option>
+                <option value="hi-IN">Hindi only</option>
                 <option value="en-IN">English (India)</option>
                 <option value="en-US">English (US)</option>
                 <option value="auto">Auto-Detect</option>
-              </select>
-            </div>
-
-            <div className="min-w-[165px]">
-              <select
-                id="stt-engine"
-                className="input-base h-9"
-                value={engine}
-                disabled={isListening}
-                onChange={(e) => setEngine(e.target.value as EnginePreference)}
-                aria-label="Voice mode"
-              >
-                <option value="server">Cloud AI Voice</option>
-                <option value="browser">Browser Voice</option>
               </select>
             </div>
           </div>
@@ -188,7 +174,7 @@ export function LiveStudio({
                   void start(languageHint, 'browser');
                 }}
               >
-                Use Browser Voice
+                Try Again
               </Button>
             ) : null}
           </div>
@@ -200,9 +186,8 @@ export function LiveStudio({
           aria-label="Live text output"
         >
           {segments.length === 0 && !interimText ? (
-            <p className="text-[var(--text-secondary)] text-sm my-auto">
-              Your words will appear here as you speak. Example: &ldquo;Aaj ki meeting 4 PM par
-              rakhte hain, please send the link.&rdquo;
+            <p className="text-sm my-auto" style={{ color: 'var(--text-secondary)' }}>
+              Your words will appear here as you speak.
             </p>
           ) : (
             <>

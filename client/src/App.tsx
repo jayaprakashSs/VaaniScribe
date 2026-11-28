@@ -38,7 +38,7 @@ function DashboardContent() {
               <h1 className="m-0 text-base font-semibold tracking-tight leading-tight">
                 VaaniScribe
               </h1>
-              <p className="m-0 text-xs text-[var(--text-secondary)]">
+              <p className="m-0 text-xs" style={{ color: 'var(--text-secondary)' }}>
                 Live Hindi &amp; English Voice Notes
               </p>
             </div>

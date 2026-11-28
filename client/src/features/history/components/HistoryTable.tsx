@@ -119,8 +119,8 @@ export function HistoryTable({ serverTtsAvailable }: { serverTtsAvailable: boole
             <h2 id="history-heading" className="m-0 text-base font-semibold tracking-tight">
               Saved Notes
             </h2>
-            <p className="m-0 text-[13px] text-[var(--text-secondary)]">
-              Click any note to read, edit, listen, or download.
+            <p className="m-0 text-[13px]" style={{ color: 'var(--text-secondary)' }}>
+              Tap any note to open, edit, or listen to it.
             </p>
           </div>
         </div>

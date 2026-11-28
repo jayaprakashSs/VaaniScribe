@@ -98,6 +98,19 @@
     -webkit-font-smoothing: antialiased;
   }
 
+  /* Reset browser default link blue so <p> text never looks like a hyperlink */
+  a {
+    color: inherit;
+    text-decoration: none;
+  }
+
+  /* Ensure all paragraph and span text inherits theme color */
+  p,
+  span,
+  label {
+    color: inherit;
+  }
+
   :focus-visible {
     outline: 2px solid var(--brand-600);
     outline-offset: 2px;
