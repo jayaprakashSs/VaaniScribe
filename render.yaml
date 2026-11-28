@@ -10,12 +10,15 @@ services:
     runtime: node
     plan: free
     buildCommand: >-
-      npm --prefix server install &&
-      npm --prefix client install &&
+      npm --prefix server install --include=dev &&
+      npm --prefix client install --include=dev &&
       npm --prefix server run db:generate &&
       npm --prefix client run build &&
       npm --prefix server run build
-    startCommand: npm --prefix server run db:deploy && npm --prefix server run start
+    startCommand: >-
+      npm --prefix server run db:deploy &&
+      npm --prefix server run db:seed &&
+      npm --prefix server run start
     healthCheckPath: /api/v1/health/live
     envVars:
       - key: NODE_ENV
