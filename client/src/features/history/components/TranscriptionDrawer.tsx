@@ -8,6 +8,7 @@ import {
   formatDuration,
   formatLanguageLabel,
 } from '../../../lib/format';
+import { downloadTranscription, type ExportFormat } from '../../../lib/export';
 import {
   type TranscriptionRecord,
   useDeleteTranscriptionMutation,
@@ -149,17 +150,10 @@ export function TranscriptionDrawer({
     }
   };
 
-  const handleExportTxt = () => {
+  const handleExport = (format: ExportFormat) => {
     if (!record) return;
-    const blob = new Blob([`${title}\n\n${content}\n`], {
-      type: 'text/plain;charset=utf-8',
-    });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = `${title.toLowerCase().replace(/[^a-z0-9]+/g, '-') || 'note'}.txt`;
-    link.click();
-    URL.revokeObjectURL(url);
+    downloadTranscription(record, title, content, notes, format);
+    pushToast(`Downloaded as .${format}`, 'info');
   };
 
   return (
@@ -260,9 +254,17 @@ export function TranscriptionDrawer({
                 Copy
               </Button>
 
-              <Button variant="ghost" size="sm" onClick={handleExportTxt}>
+              <Button variant="ghost" size="sm" onClick={() => handleExport('txt')}>
                 <Download size={14} strokeWidth={1.75} />
-                Download
+                TXT
+              </Button>
+              <Button variant="ghost" size="sm" onClick={() => handleExport('md')}>
+                <Download size={14} strokeWidth={1.75} />
+                MD
+              </Button>
+              <Button variant="ghost" size="sm" onClick={() => handleExport('json')}>
+                <Download size={14} strokeWidth={1.75} />
+                JSON
               </Button>
             </div>
 
