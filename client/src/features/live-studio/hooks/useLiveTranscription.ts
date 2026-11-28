@@ -62,6 +62,7 @@ export function useLiveTranscription() {
   const [interimText, setInterimText] = useState<string>('');
   const [elapsedSeconds, setElapsedSeconds] = useState<number>(0);
   const [levels, setLevels] = useState<number[]>(() => new Array(16).fill(0));
+  const [isMicQuiet, setIsMicQuiet] = useState<boolean>(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
   const wsRef = useRef<WebSocket | null>(null);
@@ -70,6 +71,7 @@ export function useLiveTranscription() {
   const timerRef = useRef<number | null>(null);
   const meterTimerRef = useRef<number | null>(null);
   const startedAtRef = useRef<number>(0);
+  const quietTicksRef = useRef<number>(0);
   const interimTextRef = useRef<string>('');
   const shouldKeepBrowserListeningRef = useRef<boolean>(false);
 
@@ -82,6 +84,8 @@ export function useLiveTranscription() {
       window.clearInterval(meterTimerRef.current);
       meterTimerRef.current = null;
     }
+    quietTicksRef.current = 0;
+    setIsMicQuiet(false);
     setLevels(new Array(16).fill(0));
   }, []);
 
@@ -127,7 +131,18 @@ export function useLiveTranscription() {
 
     meterTimerRef.current = window.setInterval(() => {
       if (captureRef.current) {
-        setLevels(captureRef.current.getFrequencyLevels(16));
+        const nextLevels = captureRef.current.getFrequencyLevels(16);
+        setLevels(nextLevels);
+        const peak = Math.max(...nextLevels);
+        if (peak < 0.02) {
+          quietTicksRef.current += 1;
+          if (quietTicksRef.current >= 38) {
+            setIsMicQuiet(true);
+          }
+        } else {
+          quietTicksRef.current = 0;
+          setIsMicQuiet(false);
+        }
       } else {
         setLevels((prev) => prev.map((_, idx) => (idx % 3 === 0 ? 0.35 : 0.18)));
       }
@@ -398,6 +413,7 @@ export function useLiveTranscription() {
     fullText,
     elapsedSeconds,
     levels,
+    isMicQuiet,
     errorMessage,
     start,
     stop,

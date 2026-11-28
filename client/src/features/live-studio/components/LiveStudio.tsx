@@ -42,6 +42,7 @@ export function LiveStudio({
     fullText,
     elapsedSeconds,
     levels,
+    isMicQuiet,
     errorMessage,
     start,
     stop,
@@ -49,6 +50,7 @@ export function LiveStudio({
   } = useLiveTranscription();
 
   const isListening = liveState === 'listening' || liveState === 'connecting';
+  const liveWordCount = fullText ? fullText.split(/\s+/).filter(Boolean).length : 0;
 
   const handleToggle = async () => {
     if (isListening) {
@@ -173,6 +175,16 @@ export function LiveStudio({
         </div>
       </div>
 
+      {/* Quiet Microphone Warning */}
+      {liveState === 'listening' && isMicQuiet ? (
+        <div
+          className="mx-5 sm:mx-6 mt-4 px-4 py-2.5 rounded-lg border border-[var(--warning-600)] bg-[var(--warning-50)] text-[var(--warning-600)] text-xs font-medium"
+          role="status"
+        >
+          No audio detected from your microphone — check that your mic is unmuted or selected in browser settings.
+        </div>
+      ) : null}
+
       {/* Error Alert */}
       {errorMessage ? (
         <div
@@ -262,6 +274,11 @@ export function LiveStudio({
           </div>
 
           <div className="flex items-center gap-2">
+            {liveWordCount > 0 ? (
+              <span className="tabular-nums text-xs text-[var(--text-tertiary)] mr-1">
+                {liveWordCount} {liveWordCount === 1 ? 'word' : 'words'}
+              </span>
+            ) : null}
             <Button
               variant="ghost"
               size="sm"
