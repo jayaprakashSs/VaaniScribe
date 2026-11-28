@@ -7,6 +7,7 @@ import express, { type Express } from 'express';
 import helmet from 'helmet';
 import { env } from './config/env.js';
 import { errorHandler } from './middlewares/error-handler.js';
+import { createRateLimiter } from './middlewares/rate-limit.js';
 import { requestContextMiddleware } from './middlewares/request-context.js';
 import { createHealthRouter } from './modules/health/health.routes.js';
 import { resolveActiveSttProvider } from './modules/stt/stt.service.js';
@@ -57,8 +58,10 @@ export function createApp({ repository, databaseMode }: AppDependencies): Expres
       ttsServerConfigured: Boolean(env.TTS_SERVER_URL),
     })),
   );
-  app.use('/api/v1/transcriptions', createTranscriptionsRouter(transcriptionsController));
-  app.use('/api/v1/tts', createTtsRouter());
+  const apiLimiter = createRateLimiter({ windowMs: 60_000, maxRequests: 120 });
+
+  app.use('/api/v1/transcriptions', apiLimiter, createTranscriptionsRouter(transcriptionsController));
+  app.use('/api/v1/tts', apiLimiter, createTtsRouter());
 
   // Serve built React frontend in production (single deployable Node service)
   const __dirname = path.dirname(fileURLToPath(import.meta.url));
